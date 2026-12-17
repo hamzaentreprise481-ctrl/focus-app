@@ -30,12 +30,12 @@ export default function LessonForm({ options, competencies, initialLesson }: {
     <label className="block space-y-2">Résumé
       <textarea className={field} name="summary" defaultValue={initialLesson?.summary} maxLength={2000} required rows={4} />
     </label>
-    <fieldset key={subject} className="space-y-2">
+    <fieldset key={assignment} className="space-y-2">
       <legend className="font-medium">Compétences travaillées</legend>
       <p className="text-sm text-ink-soft">Sélectionnez de 1 à 20 compétences.</p>
       <div className="max-h-64 space-y-2 overflow-auto">
         {available.map(c => <label key={c.id} className="flex items-start gap-2">
-          <input type="checkbox" name="competency" value={c.id} defaultChecked={initialLesson?.competencyIds.includes(c.id) ?? false} /> <span>{c.name}</span>
+          <input type="checkbox" name="competency" value={c.id} defaultChecked={initialLesson?.assignment === assignment && initialLesson.competencyIds.includes(c.id)} /> <span>{c.name}</span>
         </label>)}
       </div>
       {!available.length && <p>Aucune compétence disponible pour cette matière.</p>}
