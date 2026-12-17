@@ -50,9 +50,9 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       <header><h1 className="text-2xl font-semibold">Déclarer une séance</h1>
         <p className="mt-2 text-sm text-ink-soft">Indiquez les compétences travaillées pendant une séance passée. Cette déclaration ne mesure pas leur maîtrise par les élèves.</p>
       </header>
-      {options.length ? <LessonForm key={editable ? lesson.id : "new"} options={options} competencies={competencies}
-          initialLesson={editable ? { id: lesson.id, assignment: editAssignment, date: lesson.date,
-            summary: lesson.summary, competencyIds: links.map(l => l.competency_id) } : undefined} /> :
+      {options.length ? <LessonForm key={editable?.id ?? "new"} options={options} competencies={competencies}
+          initialLesson={editable ? { id: editable.id, assignment: editAssignment, date: editable.date,
+            summary: editable.summary, competencyIds: links.map(l => l.competency_id) } : undefined} /> :
         <p>Aucune classe et matière ne vous sont affectées.</p>}
       {requested && !editable && <p role="status">Cette séance ne peut pas être modifiée.</p>}
       {editable && <Link href="/app/seances" className="text-brand underline">Créer une nouvelle séance</Link>}
