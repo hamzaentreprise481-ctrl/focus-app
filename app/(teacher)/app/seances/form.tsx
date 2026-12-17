@@ -51,7 +51,7 @@ export default function LessonForm({ options, competencies, initialLesson }: {
       <p className="text-sm text-ink-soft">Sélectionnez de 1 à 20 compétences.</p>
       <div className="max-h-64 space-y-2 overflow-auto">
         {available.map(c => <label key={c.id} className="flex items-start gap-2">
-          <input type="checkbox" name="competency" value={c.id} checked={checked.includes(c.id)} onChange={e => setChecked(old => e.target.checked ? [...old, c.id] : old.filter(id => id !== c.id))} /> <span>{c.name}</span>
+          <input type="checkbox" name="competency" value={c.id} checked={checked.includes(c.id)} onChange={e => { const selected = e.target.checked; setChecked(old => selected ? [...old, c.id] : old.filter(id => id !== c.id)); }} /> <span>{c.name}</span>
         </label>)}
       </div>
       {!available.length && <p>Aucune compétence disponible pour cette matière.</p>}
