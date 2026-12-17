@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createAuthClient, requireTeacher } from "@/lib/auth/server";
 import { selectAll, selectAllIn } from "@/lib/supabase-pages";
-import { ensureOk } from "@/lib/supabase-errors";
 import LessonForm from "./form";
 
 type Assignment = { class_id: string; subject_id: string; school_id: string };
@@ -38,7 +37,6 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       db.from("lesson_competencies").select("competency_id", { count: "exact" })
         .in("lesson_id", ids).order("competency_id").range(from, to)) : [];
     const editAssignment = lesson ? lesson.class_id + "|" + lesson.subject_id : "";
-    const editable = lesson && options.some(o => o.value === editAssignment);
     const classNames = new Map(classes.map(c => [c.id, c.name]));
     const subjectNames = new Map(subjects.map(s => [s.id, s.name]));
     const options = [...new Map(assignments.map(a => [a.class_id + "|" + a.subject_id, {
@@ -47,6 +45,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       subjectId: a.subject_id,
       schoolId: a.school_id,
     }])).values()];
+    const editable = lesson && options.some(o => o.value === editAssignment) ? lesson : null;
     return <div className="space-y-6">
       <header><h1 className="text-2xl font-semibold">Déclarer une séance</h1>
         <p className="mt-2 text-sm text-ink-soft">Indiquez les compétences travaillées pendant une séance passée. Cette déclaration ne mesure pas leur maîtrise par les élèves.</p>
