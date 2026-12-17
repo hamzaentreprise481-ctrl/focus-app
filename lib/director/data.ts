@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { loadDirectorSchools } from "@/lib/director/schools";
 import { createAuthClient, requireDirector } from "@/lib/auth/server";
 import { resolveCurriculumScope } from "@/lib/curriculum/graph";
 import { ensureOk } from "@/lib/supabase-errors";
@@ -166,17 +167,8 @@ export const loadDirectorWorkspace = cache(async (): Promise<DirectorWorkspace> 
   const supabase = await createAuthClient();
   if (!supabase) throw new Error("Supabase n’est pas configuré.");
 
-  const ownMemberships = await supabase
-    .from("school_memberships")
-    .select("school_id,created_at")
-    .eq("user_id", director.id)
-    .eq("role", "admin")
-    .eq("status", "active")
-    .order("created_at", { ascending: true });
-  ensureOk(ownMemberships.error, "Votre établissement");
-  const adminSchools = (ownMemberships.data ?? []) as Array<{ school_id: string }>;
-  if (!adminSchools.length) throw new Error("Aucun établissement de direction actif.");
-  const schoolId = adminSchools[0].school_id;
+  const { options: adminSchools, selected } = await loadDirectorSchools();
+  const schoolId = selected.id;
   const today = todayInFrance();
 
   const [school, years, memberships, allClasses, subjects, allAssignments, allEnrollments, allAssessments, allLessons, competencies, sources, ownProfile] =
