@@ -228,11 +228,11 @@ export const loadDirectorWorkspace = cache(async (): Promise<DirectorWorkspace> 
   // assessments and lessons dated inside it (lessons not after today). Past
   // years' classes, results and alerts never leak into this year's figures.
   const yearRows = (years.data ?? []) as Array<{ id: string; name: string; starts_at: string; ends_at: string; active: boolean }>;
-  const activeYear = yearRows.find((row) => row.active) ?? yearRows[0] ?? null;
+  const activeYear = yearRows.find((row) => row.active) ?? null;
   const year = activeYear ? { name: activeYear.name, startsAt: activeYear.starts_at, endsAt: activeYear.ends_at } : null;
-  const classes = activeYear ? allClasses.filter((row) => row.academic_year_id === activeYear.id) : allClasses;
+  const classes = activeYear ? allClasses.filter((row) => row.academic_year_id === activeYear.id) : [];
   const yearClassIds = new Set(classes.map((row) => row.id));
-  const inYear = (date: string) => !year || (date >= year.startsAt && date <= year.endsAt);
+  const inYear = (date: string) => !!year && date >= year.startsAt && date <= year.endsAt;
   const assignments = allAssignments.filter((row) => yearClassIds.has(row.class_id));
   const enrollments = allEnrollments.filter((row) => yearClassIds.has(row.class_id));
   const assessments = allAssessments.filter((row) => yearClassIds.has(row.class_id) && inYear(row.date));
