@@ -6,6 +6,7 @@ import {
   Users,
   GraduationCap,
   ClipboardCheck,
+  BookOpen,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -16,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/app/classes", label: "Classes", icon: Users },
   { href: "/app/eleves", label: "Élèves", icon: GraduationCap },
   { href: "/app/evaluations", label: "Évaluations", icon: ClipboardCheck },
+  { href: "/app/seances", label: "Séances", icon: BookOpen },
 ];
 export function Sidebar({ teacherName }: { teacherName: string }) {
   const pathname = usePathname();
