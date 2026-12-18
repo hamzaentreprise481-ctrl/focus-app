@@ -17,6 +17,8 @@ import { engineSigningKey, signEngineEnvelope, type EngineEnvelope } from "@/lib
 import { isSchemaOutdated, SCHEMA_OUTDATED_MESSAGE, SchemaOutdatedError } from "@/lib/supabase-errors";
 import { pickNextEvidenceSet } from "@/lib/pedagogy/queue";
 import type { AnalysisFailureCode } from "@/lib/pedagogy/batch";
+import { classPedagogyInput } from "@/lib/pedagogy/class-insights-server";
+import { classInsights, type ClassPedagogyInsights } from "@/lib/pedagogy/insights";
 import {
   AccessError,
   assessmentAccess,
@@ -513,6 +515,23 @@ export async function loadPedagogicalSnapshot(
     return { ok: true, snapshot: { ...pedagogy, aiConfigured: pedagogicalAiConfigured() } };
   } catch (error) {
     return failure(error, "Impossible de charger le suivi pédagogique de cet élève.");
+  }
+}
+
+/**
+ * Decision support for one class: shared confirmed difficulties, proposed
+ * needs-based groups, follow-up after confirmation and notions to reassess.
+ * Read-only; computed from the teacher's own decisions on analysed copies.
+ */
+export async function loadClassPedagogy(
+  classId: string,
+): Promise<{ ok: true; insights: ClassPedagogyInsights } | Failure> {
+  try {
+    const { teacher, supabase } = await session();
+    const input = await classPedagogyInput(supabase, teacher.id, classId);
+    return { ok: true, insights: classInsights(input) };
+  } catch (error) {
+    return failure(error, "Impossible de charger le pilotage pédagogique de cette classe.");
   }
 }
 
