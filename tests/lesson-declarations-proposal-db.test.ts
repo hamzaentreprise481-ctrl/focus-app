@@ -1,6 +1,6 @@
-// The lesson-declaration PROPOSAL (supabase/proposals, not a migration),
-// applied on the real schema in PGlite on top of every migration and of the
-// live head: who can declare a lesson (own school, class, subject and the
+// The lesson-declaration migration (20261010090000, adopted from
+// supabase/proposals in the release candidate), applied on the real schema in
+// PGlite on top of every earlier migration and of the live head: who can declare a lesson (own school, class, subject and the
 // class's school year), what is refused (another class, subject or school,
 // another teacher's name or lesson, students, the direction), what the
 // direction then reads, and that its rollback leaves nothing behind.
@@ -12,13 +12,16 @@ import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { createMigratedDatabase } from "./helpers/pg";
 
-const PROPOSAL = path.join(__dirname, "..", "supabase", "proposals", "20261010090000_teacher_lesson_declarations.sql");
-const ROLLBACK = PROPOSAL.replace(/\.sql$/, ".down.sql");
+const NAME = "20261010090000_teacher_lesson_declarations";
+const MIGRATION = path.join(__dirname, "..", "supabase", "migrations", NAME + ".sql");
+const ROLLBACK = path.join(__dirname, "..", "supabase", "rollback", NAME + ".down.sql");
 const LIVE_HEAD = "20261004090000_engine_signed_analyses.sql";
+// Every migration that precedes this one in the release candidate.
+const PREVIOUS = "20261009120000_transcription_provenance_question_outcomes.sql";
 const CALL = "select public.focus_declare_lesson($1, $2, $3::date, $4, $5::uuid[]) as id";
 
-for (const upTo of [undefined, LIVE_HEAD])
-  describe(upTo ? "on the live head schema" : "on every migration", () => {
+for (const upTo of [PREVIOUS, LIVE_HEAD])
+  describe(upTo === LIVE_HEAD ? "on the live head schema" : "on every earlier migration", () => {
     let db: PGlite;
     const ids = {} as Record<"school" | "other" | "year" | "classA" | "classB" | "math" | "physics" | "teacher" | "outsider" | "student" | "director" | "comp1" | "comp2" | "physicsComp" | "otherComp", string>;
     const one = async (sql: string, params: unknown[] = []) => (await db.query<{ id: string }>(sql, params)).rows[0].id;
@@ -37,8 +40,8 @@ for (const upTo of [undefined, LIVE_HEAD])
     }
 
     before(async () => {
-      db = await createMigratedDatabase(upTo ? { upTo } : {});
-      await db.exec(readFileSync(PROPOSAL, "utf8"));
+      db = await createMigratedDatabase({ upTo });
+      await db.exec(readFileSync(MIGRATION, "utf8"));
       ids.school = await one("insert into public.schools(name) values ('Lycée (fictif)') returning id");
       ids.other = await one("insert into public.schools(name) values ('Autre lycée (fictif)') returning id");
       ids.year = await one("insert into public.academic_years(school_id, name, starts_at, ends_at, active) values ($1, '2026-2027', '2026-09-01', '2027-07-04', true) returning id", [ids.school]);

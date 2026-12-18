@@ -22,8 +22,8 @@ const must = (result, label) => {
 };
 
 const version = must(await client().rpc("focus_schema_version"), "schema version");
-assert.equal(version, "20261009120000");
-ok("all 29 migrations applied on real Supabase PostgreSQL");
+assert.equal(version, "20261011100000");
+ok("all 32 migrations applied on real Supabase PostgreSQL");
 
 const password = randomBytes(24).toString("base64url");
 const teachers = [];
