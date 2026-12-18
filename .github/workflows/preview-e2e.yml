@@ -55,7 +55,7 @@ jobs:
           # Vercel sends the commit SHA as the deployment ref: the branch comes
           # from the deployment itself. Keep an allowlist because this test writes data.
           case "$(echo "$health" | jq -r '.gitRef // ""' 2>/dev/null)" in
-            work/fiabiliser-analyse-ia|work/student-director-portals|work/verify-v1-20261113) ;;
+            work/fiabiliser-analyse-ia|work/student-director-portals|work/verify-v1-20261113|cursor/staging-integration-57c1) ;;
             *)
               status error "Not run: Preview unreachable or branch not allowed for real E2E."
               echo "run=0" >> "$GITHUB_OUTPUT"; exit 1 ;;
