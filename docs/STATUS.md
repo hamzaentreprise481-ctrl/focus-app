@@ -1,8 +1,63 @@
 # FOCUS — état courant
 
-Dernière vérification : **12 novembre 2026**, par Claude Code, en lecture seule (aucune migration appliquée, aucun déploiement, aucune écriture en base).
+Dernière vérification : **18 décembre 2026**, par Claude Code, sur git et GitHub seulement (voir la section ci-dessous). Audit complet précédent : **12 novembre 2026**, en lecture seule (aucune migration appliquée, aucun déploiement, aucune écriture en base).
 
 Ce document remplace, pour l'état courant, les statuts d'octobre de `docs/handoffs/` (conservés comme historique). Règle : chaque ligne porte sa preuve ; sans accès, écrire « non vérifié ».
+
+## Mise à jour du 18 décembre 2026 (git et GitHub uniquement)
+
+Sources : `git fetch` du dépôt, `gh pr list`, `gh issue list`, `gh run view`, API GitHub du dépôt. **Non revérifiés ce jour** : base live Supabase (migrations, politiques, advisors, inventaire des données), Vercel (projet, branche servie, variables), crédit du modèle. Pour ces points, la section du 12 novembre reste la dernière preuve.
+
+### Têtes de branche
+
+| Branche | Tête | Date | Position |
+| --- | --- | --- | --- |
+| `main` | `6a88301` | 10 sept. | V0 à données fictives ; rien fusionné |
+| `work/student-director-portals` | `1d9be27` | 12 nov. | inchangée ; base commune des branches ci-dessous |
+| `work/verify-v1-20261113` | `8d43031` | 14 nov. | 10 commits sur `1d9be27` (PR #22) |
+| `feature/visual-pedagogy-20261122` | `8fdd7a3` | 22 nov. | 13 commits sur `1d9be27` ; aucune PR ; **pas** incluse dans la branche APEX |
+| `apex/focus-teacher-lessons-20261217` | `b385b03` | 17 déc. | 26 commits sur `8d43031` ; aucune PR |
+| `claude/finish-focus-v1` | `bb5cecd` | 12 nov. | inchangée (PR #7 → `main`) |
+| `docs/focus-sync-knowledge-base` | ce document | 18 déc. | poussée sur GitHub le 18 décembre (elle n'existait qu'en local) ; contient seulement la documentation, sur `1d9be27` |
+
+### PR #22 (`work/verify-v1-20261113` → `work/student-director-portals`)
+
+Ouverte, pas en brouillon, tête `8d43031`. Exécutions du 14 novembre sur ce commit :
+
+| Contrôle | Résultat | Référence |
+| --- | --- | --- |
+| FOCUS checks (`verify`) | réussi | run `43580593470` |
+| FOCUS isolated Supabase (`supabase`) | réussi | run `43580593511` |
+| FOCUS Preview verification (`verify-preview`) | **échec** : verdict `NOT READY`, HTTP 503, `schemaVersion` `20261004090000`, `schemaUpToDate: false`, version requise `20261009120000` | run `43580641451` |
+| FOCUS Preview E2E (real) (`e2e`) | **échec** : non exécuté car la Preview n'est pas prête | run `43580641448` |
+
+Le détail des étapes du job `verify` (typecheck, lint, tests, build, routes, E2E) n'a pas été relu ce jour : seul le résultat global du job est vérifié. Les échecs de Preview viennent du schéma live non migré, pas d'un test applicatif en échec.
+
+### Branche APEX du 17 décembre
+
+- Issue #24 (ouverte par le propriétaire le 17 décembre, 0 commentaire) : missions séparées sur la base de cette branche à la tête `03ed65c`, sans suite de tests à lancer, sans écriture sur la base hébergée, sans déploiement ni fusion. Trois commits ont été ajoutés après `03ed65c` (`7988728`, `dcb7ec0`, `b385b03`). Aucun agent n'a rendu compte dans l'issue.
+- Les 26 commits portent `[skip ci]` ; aucun fichier de `tests/` n'est modifié par rapport à `8d43031`.
+- Elle copie les deux propositions dans `supabase/migrations/`, avec des écarts : `20261010090000_teacher_lesson_declarations` (2 lignes modifiées) et `20261010100000_direction_read_only_official_data` (70 lignes ajoutées, dont une RPC de revue réservée aux professeurs affectés). Elle ajoute `20261011100000_update_declared_lesson.sql`. Total : **32 migrations**. Les versions de `supabase/proposals/` restent présentes et diffèrent des versions copiées.
+- Elle ajoute `/app/seances` (déclaration et correction de séances), la sélection d'établissement côté Direction et une exigence de ce schéma pour la Preview (`lib/deployment-health.ts`).
+- Elle **modifie `FOCUS_PRODUCT.md`** (sections Direction et Features) : les séances et la Direction en lecture seule y sont décrites comme « staged in the release candidate », avec la mention qu'elles ne sont pas appliquées sur Supabase hébergé.
+- Statut : **non prouvée** (ni CI, ni tests, ni Preview). Ses trois migrations nouvelles ne figurent pas dans `docs/LIVE_MIGRATION_PLAN.md`, qui n'en prévoit que trois (`20261007090000`, `20261007130000`, `20261009120000`).
+
+### GitHub
+
+- 10 PR ouvertes : #22, #21, #20, #18, #17, #16, #15, #14, #11, #7. #20 et #21 sont des films publicitaires (brouillons vers `main`).
+- 1 issue ouverte : #24. Le compteur GitHub « 11 issues ouvertes » additionne les 10 PR et cette issue.
+- Dernières fusions : #19 et #10, le 12 novembre (aucune dans `main`).
+
+### Copies locales (machine du propriétaire)
+
+- `/Users/hamza/Documents/ChatGPT/focus/focus-app` : sur `work/verify-v1-20261113` mais à `b6be926`, pas à `8d43031` comme sur GitHub ; modifications non commitées dans `.github/workflows/`, `tests/` et `scripts/`. Origine non vérifiée ; non touchées.
+- `/Users/hamza/Documents/Codex/2026-11-12/new-chat-2/focus-app` : sur `docs/focus-sync-knowledge-base`, avec les deux composants modifiés déjà signalés le 12 novembre (`scan-stack-import.tsx`, `student-evidence-editor.tsx`), non touchés.
+
+### Blocages : changements depuis le 12 novembre
+
+- Aucun blocage levé de façon vérifiée. Le live était encore à `20261004090000` le 14 novembre (run `43580641451`) ; non revérifié depuis.
+- Nouveau point à trancher : branche candidate. `apex/focus-teacher-lessons-20261217` contient `8d43031` mais ni `feature/visual-pedagogy-20261122` ni `claude/finish-focus-v1`.
+- Nouveau point : la version de `FOCUS_PRODUCT.md` diffère selon la branche ; celle de la branche APEX n'est pas validée.
 
 ## Ce qui a été inspecté
 
