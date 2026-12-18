@@ -1,7 +1,7 @@
 import type { ModelAnalysisStatus, PedagogicalConfidence, QuestionOutcome, RecommendationStatus } from "@/lib/pedagogy/types";
 
 export const ANALYSIS_STATUS_LABEL: Record<ModelAnalysisStatus, string> = {
-  errors_found: "erreur(s) observée(s)",
+  errors_found: "au moins une erreur observée",
   no_error_observed: "aucune erreur observée",
   insufficient_evidence: "preuves insuffisantes",
 };
@@ -45,11 +45,19 @@ export function analysisOutcomeMessage(result: {
   if (result.reused)
     return `${where} : ces preuves ont déjà été analysées ; le résultat actuel et vos décisions sont conservés.`;
   const rejected = result.rejectedCandidates
-    ? ` ${result.rejectedCandidates} proposition(s) du moteur ont été refusées par les contrôles FOCUS (preuve non littérale, notion hors sujet ou affirmation non fondée).`
+    ? ` ${
+        result.rejectedCandidates > 1
+          ? `${result.rejectedCandidates} propositions du moteur ont été refusées`
+          : "1 proposition du moteur a été refusée"
+      } par les contrôles FOCUS (preuve non littérale, notion hors sujet ou affirmation non fondée).`
     : "";
   if (result.analysisStatus === "insufficient_evidence")
     return `${where} : preuves insuffisantes. ${result.insufficientReason}${rejected}`;
   if (result.analysisStatus === "no_error_observed")
     return `${where} : aucune erreur observée dans les réponses fournies. Ce n’est pas une preuve de maîtrise.${rejected}`;
-  return `${where} : ${result.recommendationCount} hypothèse(s) fondée(s) sur des extraits de la copie, à examiner.${rejected}`;
+  const hypotheses =
+    result.recommendationCount > 1
+      ? `${result.recommendationCount} hypothèses fondées`
+      : `${result.recommendationCount} hypothèse fondée`;
+  return `${where} : ${hypotheses} sur des extraits de la copie, à examiner.${rejected}`;
 }

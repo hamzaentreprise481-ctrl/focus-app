@@ -115,7 +115,7 @@ export function ClassAnalysisPanel({
     <div className="mt-4 rounded-[var(--radius-md)] border border-border bg-paper p-4" aria-labelledby="class-analysis-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
-          <h3 id="class-analysis-title" className="text-sm font-semibold text-ink">
+          <h3 id="class-analysis-title" className="text-[15px] font-semibold text-ink">
             Analyse de la classe
           </h3>
           <p className="mt-1 text-sm text-ink-soft">
@@ -145,7 +145,7 @@ export function ClassAnalysisPanel({
           </Button>
         )}
       </div>
-      {!running && blockedReason && queue.length > 0 && <p className="mt-2 text-xs text-watch">{blockedReason}</p>}
+      {!running && blockedReason && queue.length > 0 && <p className="mt-2 text-xs text-ink-soft">{blockedReason}</p>}
 
       {current && (
         <div className="mt-3">

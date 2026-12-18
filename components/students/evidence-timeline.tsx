@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { EvaluationDataset } from "@/lib/types";
 import { SKILL_LEVEL_LABEL } from "@/lib/analysis";
 import { studentEvidence } from "@/lib/student-evidence";
-import { formatDate, formatScore } from "@/lib/utils";
+import { formatDate, formatScore, plural } from "@/lib/utils";
 
 export function EvidenceTimeline({ studentId, classId, dataset }: {
   studentId: string;
@@ -31,25 +31,25 @@ export function EvidenceTimeline({ studentId, classId, dataset }: {
         Compétence à consulter
       </label>
       <select id={selectId} value={skillId} onChange={(event) => setSkillId(event.target.value)}
-        className="h-10 w-full max-w-sm rounded-lg border border-border-strong bg-surface px-3 text-sm">
+        className="h-10 w-full max-w-sm rounded-md border border-border-strong bg-surface px-3 text-sm">
         <option value="">Toutes les compétences</option>
         {skills.map((skill) => <option key={skill.id} value={skill.id}>{skill.name}</option>)}
       </select>
       <p role="status" className="mt-2 text-xs text-ink-soft">
-        {rows.length} évaluation{rows.length > 1 ? "s" : ""} affichée{rows.length > 1 ? "s" : ""}
+        {plural(rows.length, "évaluation affichée", "évaluations affichées")}
       </p>
-      <ol className="mt-4 divide-y divide-border">
+      <ol className="mt-4 divide-y divide-border border-t border-border">
         {rows.map((row) => (
           <li key={row.evaluation.id} className="py-4">
             <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
               <div>
-                <Link href={`/app/evaluations/${row.evaluation.id}`} className="font-medium hover:text-brand">
+                <Link href={`/app/evaluations/${row.evaluation.id}`} className="font-medium text-brand hover:underline">
                   {row.evaluation.name}
                 </Link>
                 <p className="mt-1 text-xs text-ink-soft">{formatDate(row.evaluation.date)}</p>
               </div>
               <span className="text-ink-soft">
-                {row.state === "absent" ? "Absent(e)" : row.state === "graded"
+                {row.state === "absent" ? "Absence" : row.state === "graded"
                   ? `${formatScore(row.score!)} / 20` : row.state === "skills_only"
                     ? "Compétences uniquement" : "Non renseigné"}
               </span>
@@ -69,7 +69,7 @@ export function EvidenceTimeline({ studentId, classId, dataset }: {
           </li>
         ))}
       </ol>
-      {!rows.length && <p className="mt-4 rounded-lg bg-paper p-4 text-sm text-ink-soft">
+      {!rows.length && <p className="mt-4 rounded-md bg-paper p-4 text-sm text-ink-soft">
         {skillId ? "Aucune évaluation ne porte encore sur cette compétence." : "Aucune évaluation dans cette classe."}
       </p>}
     </section>

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { deleteEvaluationAction } from "@/app/(teacher)/app/actions";
+import { plural } from "@/lib/utils";
 
 export function DeleteEvaluationButton({
   evaluationId,
@@ -51,18 +53,21 @@ export function DeleteEvaluationButton({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="secondary">Supprimer l’évaluation</Button>
+        <Button variant="danger">
+          <Trash2 size={16} aria-hidden="true" />
+          Supprimer l’évaluation
+        </Button>
       </DialogTrigger>
       <DialogContent
         title="Supprimer cette évaluation ?"
-        description={`« ${evaluationName} » et ${resultCount} résultat${resultCount > 1 ? "s" : ""} saisi${resultCount > 1 ? "s" : ""} (notes, absences, compétences, sujet et copies) seront supprimés définitivement.`}
+        description={`« ${evaluationName} » et ${plural(resultCount, "résultat saisi", "résultats saisis")} (notes, absences, compétences, sujet et copies) seront supprimés définitivement.`}
       >
         <p className="text-sm text-ink-soft">
           Une évaluation dont des copies ont déjà été analysées est conservée
           pour l’historique des élèves : corrigez-la plutôt.
         </p>
         {error && (
-          <p role="alert" className="mt-4 rounded-lg border border-border bg-paper p-3 text-sm">
+          <p role="alert" className="mt-4 rounded-md border border-border bg-paper p-3 text-sm">
             {error}
           </p>
         )}
@@ -70,7 +75,7 @@ export function DeleteEvaluationButton({
           <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
             Annuler
           </Button>
-          <Button onClick={confirm} disabled={pending}>
+          <Button variant="danger-solid" onClick={confirm} disabled={pending}>
             {pending ? "Suppression…" : "Supprimer définitivement"}
           </Button>
         </div>

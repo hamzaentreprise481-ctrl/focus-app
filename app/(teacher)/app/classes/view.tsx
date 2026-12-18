@@ -8,6 +8,7 @@ import { useSchoolData } from "@/lib/school-data-context";
 import { EmptyState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { plural } from "@/lib/utils";
 
 export default function ClassesPage() {
   const { dataset, loaded, storageError } = useSchoolData();
@@ -38,27 +39,44 @@ export default function ClassesPage() {
             <Link
               key={c.id}
               href={`/app/classes/${c.id}`}
-              className="group rounded-[var(--radius-lg)] border border-border bg-surface p-5 transition-colors hover:border-border-strong hover:bg-paper"
+              className="panel group transition-colors hover:border-border-strong hover:bg-paper"
             >
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[15px] font-semibold text-ink">{c.name}</p>
                   <p className="mt-0.5 text-sm text-ink-soft">{c.subject}</p>
                 </div>
-                <ChevronRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+                />
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {/* Counts stay in ink; only the small dot carries the status
+                  colour, the same as the student's status badge. */}
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
                 <span className="font-medium text-ink">
-                  {counts.total} élèves
+                  {plural(counts.total, "élève", "élèves")}
                 </span>
                 {counts.attention > 0 && (
-                  <span className="text-brand">
-                    {counts.attention} suivis à relire
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-brand"
+                    />
+                    {plural(counts.attention, "suivi à relire", "suivis à relire")}
                   </span>
                 )}
                 {counts.aSurveiller > 0 && (
-                  <span className="text-watch">
-                    {counts.aSurveiller} évolutions à contextualiser
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-watch"
+                    />
+                    {plural(
+                      counts.aSurveiller,
+                      "évolution à contextualiser",
+                      "évolutions à contextualiser",
+                    )}
                   </span>
                 )}
               </div>

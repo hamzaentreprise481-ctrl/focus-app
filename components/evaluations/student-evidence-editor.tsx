@@ -25,9 +25,33 @@ import {
 import { LEGIBILITY_LABEL } from "@/lib/scan-import-core";
 import { ClassAnalysisPanel } from "@/components/evaluations/class-analysis-panel";
 import { Feedback, SectionLoading } from "@/components/ui/feedback";
+import { formatScore, plural } from "@/lib/utils";
 
 const textarea =
   "mt-1 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft";
+
+/** Where one student's copy stands, in sentence case like every status. */
+function CopyStatus({ row }: { row: ResponseOverviewRow | undefined }) {
+  if (!row?.answeredCount)
+    return <span className="shrink-0 text-xs text-muted">À saisir</span>;
+  if (row.needsAnalysis)
+    return (
+      <span className="shrink-0 text-xs font-medium text-ink">À analyser</span>
+    );
+  if (row.pendingRecommendations)
+    return (
+      <span className="shrink-0 text-xs font-medium text-hypothesis">
+        {row.pendingRecommendations} à examiner
+      </span>
+    );
+  return (
+    <span className="shrink-0 text-xs text-muted">
+      {row.analysisStatus
+        ? "Analysée"
+        : plural(row.answeredCount, "réponse", "réponses")}
+    </span>
+  );
+}
 
 export function StudentEvidenceEditor({
   assessmentId,
@@ -310,9 +334,9 @@ export function StudentEvidenceEditor({
     <section
       id="copies"
       aria-labelledby="copies-title"
-      className="scroll-mt-6 rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
+      className="panel scroll-mt-6"
     >
-      <h2 id="copies-title" className="text-[17px] font-semibold text-ink">
+      <h2 id="copies-title" className="text-lg font-semibold text-ink">
         Copies des élèves
       </h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
@@ -343,7 +367,7 @@ export function StudentEvidenceEditor({
         </div>
       )}
       {questionCount === 0 ? (
-        <p className="mt-4 rounded-lg bg-paper p-3 text-sm text-ink-soft">
+        <p className="mt-4 rounded-md bg-paper p-3 text-sm text-ink-soft">
           Ajoutez d’abord les questions et le corrigé ci-dessus, puis revenez
           saisir les copies.{" "}
           <a href="#sujet" className="font-medium text-brand underline">
@@ -355,7 +379,7 @@ export function StudentEvidenceEditor({
           {questionCount !== null &&
             !analysisAvailable &&
             analysisUnavailableReason && (
-              <p className="mt-4 rounded-lg bg-paper p-3 text-sm text-ink-soft">
+              <p className="mt-4 rounded-md bg-paper p-3 text-sm text-ink-soft">
                 {analysisUnavailableReason}
               </p>
             )}
@@ -400,7 +424,7 @@ export function StudentEvidenceEditor({
                   <option key={student.id} value={student.id}>
                     {student.name}
                     {overview.get(student.id)?.answeredCount
-                      ? ` · ${overview.get(student.id)!.answeredCount} réponse(s)`
+                      ? ` · ${plural(overview.get(student.id)!.answeredCount, "réponse", "réponses")}`
                       : ""}
                   </option>
                 ))}
@@ -423,17 +447,7 @@ export function StudentEvidenceEditor({
                         onClick={() => selectStudent(student.id)}
                       >
                         <span className="min-w-0">{student.name}</span>
-                        <span className="shrink-0 text-xs text-muted">
-                          {!row?.answeredCount
-                            ? "À saisir"
-                            : row.needsAnalysis
-                              ? "à analyser"
-                              : row.pendingRecommendations
-                                ? `${row.pendingRecommendations} à examiner`
-                                : row.analysisStatus
-                                  ? "analysée"
-                                  : `${row.answeredCount} rép.`}
-                        </span>
+                        <CopyStatus row={row} />
                       </button>
                     </li>
                   );
@@ -445,7 +459,7 @@ export function StudentEvidenceEditor({
               {loadError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-border p-4 text-sm"
+                  className="rounded-md border border-border p-4 text-sm"
                 >
                   <p>{loadError}</p>
                   <Button
@@ -474,7 +488,7 @@ export function StudentEvidenceEditor({
                       </h3>
                       <span
                         role="status"
-                        className={`text-xs ${dirty ? "text-watch" : "text-ink-soft"}`}
+                        className={`text-xs ${dirty ? "font-medium text-ink" : "text-ink-soft"}`}
                       >
                         {dirty
                           ? "Modifications non enregistrées"
@@ -489,7 +503,7 @@ export function StudentEvidenceEditor({
                         </span>
                       )}
                       {evidence.analysis?.needsAnalysis && (
-                        <span className="text-xs font-medium text-watch">
+                        <span className="text-xs font-medium text-ink">
                           Copie non analysée depuis la dernière saisie
                         </span>
                       )}
@@ -534,7 +548,9 @@ export function StudentEvidenceEditor({
                                 {question.maxPoints !== null && (
                                   <span className="font-normal text-ink-soft">
                                     {" "}
-                                    · sur {question.maxPoints} pt(s)
+                                    · sur {formatScore(question.maxPoints)}{" "}
+                                    {/* French: singular below 2 (« 1,5 point »). */}
+                                    {question.maxPoints >= 2 ? "points" : "point"}
                                   </span>
                                 )}
                                 <span className="ml-2 font-normal text-ink-soft">

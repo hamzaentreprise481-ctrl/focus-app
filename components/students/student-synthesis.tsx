@@ -18,7 +18,7 @@ export function StudentSynthesis({
   return (
     <section
       aria-labelledby="synthesis-title"
-      className="rounded-xl border border-border bg-surface p-5 sm:p-6"
+      className="panel"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand">
@@ -29,13 +29,13 @@ export function StudentSynthesis({
           sur {analysis.signalBasis}
         </p>
       </div>
-      <h2 id="synthesis-title" className="mt-3 text-xl font-medium">
+      <h2 id="synthesis-title" className="mt-3 text-lg font-semibold">
         {analysis.summary}
       </h2>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-3">
         <div>
-          <h3 className="text-sm font-semibold">Ce qui a été saisi</h3>
+          <h3 className="text-[15px] font-semibold">Ce qui a été saisi</h3>
           <ul className="mt-2 space-y-2 text-sm text-ink-soft">
             {analysis.evidence.map((item) => (
               <li key={item.label}>
@@ -46,13 +46,13 @@ export function StudentSynthesis({
           </ul>
         </div>
         <div>
-          <h3 className="text-sm font-semibold">Lecture possible</h3>
+          <h3 className="text-[15px] font-semibold">Lecture possible</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
             {analysis.narrative}
           </p>
         </div>
         <div>
-          <h3 className="text-sm font-semibold">Pistes à envisager</h3>
+          <h3 className="text-[15px] font-semibold">Pistes à envisager</h3>
           {analysis.recommendedActions.length ? (
             <ul className="mt-2 space-y-2 text-sm">
               {analysis.recommendedActions.map((action) => (

@@ -230,7 +230,10 @@ export async function saveAssessmentDefinition(
         return {
           ok: false,
           needsConfirmation: Number(deleted[1]),
-          error: `Supprimer ces questions effacera ${deleted[1]} réponse(s) d’élèves déjà saisie(s).`,
+          error:
+            Number(deleted[1]) > 1
+              ? `Supprimer ces questions effacera ${deleted[1]} réponses d’élèves déjà saisies.`
+              : `Supprimer ces questions effacera ${deleted[1]} réponse d’élève déjà saisie.`,
         };
       console.error("FOCUS assessment definition save failed", { code: error.code, message: error.message });
       return {

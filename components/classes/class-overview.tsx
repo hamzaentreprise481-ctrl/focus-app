@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CONFIDENCE_LABEL,
@@ -9,10 +10,9 @@ import {
   type StudentAnalysis,
 } from "@/lib/analysis";
 import type { EvaluationDataset } from "@/lib/types";
-import { formatDate, studentPath } from "@/lib/utils";
+import { formatDate, plural, studentPath } from "@/lib/utils";
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n > 1 ? many : one}`;
+const EVALUATION_LIMIT = 5;
 
 const GROUPS: {
   key: keyof ClassOverview["groups"];
@@ -73,7 +73,7 @@ function StudentLine({
         href={studentPath(analysis.studentId, analysis.classId)}
         className="block rounded-md px-2 py-1.5 hover:bg-paper focus-visible:bg-paper"
       >
-        <span className="font-medium text-ink">{analysis.name}</span>
+        <span className="font-medium text-brand">{analysis.name}</span>
         <span className="block text-xs leading-relaxed text-ink-soft">
           {reason}
         </span>
@@ -85,7 +85,7 @@ function StudentLine({
 export function ClassStudentGroups({ overview }: { overview: ClassOverview }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   return (
-    <section aria-labelledby="groups-title">
+    <section aria-labelledby="groups-title" className="panel">
       <h2 id="groups-title" className="text-lg font-semibold">
         Où porter son attention
       </h2>
@@ -94,7 +94,8 @@ export function ClassStudentGroups({ overview }: { overview: ClassOverview }) {
         compétences renseignées, sans classement des élèves. À confirmer avec
         votre connaissance de la classe.
       </p>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
+      {/* items-start: an empty group keeps its own, short height. */}
+      <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
         {GROUPS.map(({ key, title, hint, empty }) => {
           const list = overview.groups[key];
           const isExpanded = expanded.includes(key);
@@ -102,16 +103,22 @@ export function ClassStudentGroups({ overview }: { overview: ClassOverview }) {
           return (
             <div
               key={key}
-              className="rounded-xl border border-border bg-surface p-4"
+              className={
+                list.length
+                  ? "rounded-md border border-border p-4"
+                  : "rounded-md border border-dashed border-border px-4 py-3"
+              }
               data-group={key}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-semibold">{title}</h3>
+                <h3 className="text-[15px] font-semibold">{title}</h3>
                 <span className="text-sm text-ink-soft">
                   {plural(list.length, "élève", "élèves")}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-ink-soft">{hint}</p>
+              {list.length > 0 && (
+                <p className="mt-1 text-xs text-ink-soft">{hint}</p>
+              )}
               {shown.length ? (
                 <ul
                   id={`class-group-${key}`}
@@ -126,7 +133,7 @@ export function ClassStudentGroups({ overview }: { overview: ClassOverview }) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-ink-soft">{empty}</p>
+                <p className="mt-1 text-xs text-ink-soft">{empty}</p>
               )}
               {list.length > 5 && (
                 <Button
@@ -175,7 +182,7 @@ export function ClassSkillSignals({
       .flatMap((e) => e.skillIds),
   );
   return (
-    <section aria-labelledby="skills-signal-title">
+    <section aria-labelledby="skills-signal-title" className="panel">
       <h2 id="skills-signal-title" className="text-lg font-semibold">
         Points à travailler dans la classe
       </h2>
@@ -184,13 +191,13 @@ export function ClassSkillSignals({
         notes. Un niveau manquant n’est pas un niveau faible.
       </p>
       {!documentedSkills ? (
-        <p className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm text-ink-soft">
+        <p className="mt-4 rounded-md bg-paper p-4 text-sm text-ink-soft">
           {classSkills.size
             ? "Des compétences sont associées aux évaluations, mais aucun niveau n’a encore été saisi. Renseignez-les dans une évaluation pour faire apparaître les points à travailler."
             : "Associez des compétences à vos évaluations et renseignez les niveaux observés pour faire apparaître les points à travailler."}
         </p>
       ) : !signals.length ? (
-        <p className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm text-ink-soft">
+        <p className="mt-4 rounded-md bg-paper p-4 text-sm text-ink-soft">
           Aucun niveau fragile ou non maîtrisé dans les dernières observations
           saisies (
           {plural(
@@ -201,19 +208,17 @@ export function ClassSkillSignals({
           ).
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+        <ul className="-mx-5 -mb-5 mt-4 divide-y divide-border border-t border-border sm:-mx-6 sm:-mb-6">
           {signals.map((signal) => {
-            const names = signal.concernedStudentIds.map(
-              (id) => nameOf.get(id) ?? "Élève",
-            );
+            const concerned = signal.concernedStudentIds;
             return (
               <li
                 key={signal.skillId}
-                className="p-4 text-sm"
+                className="px-5 py-4 text-sm sm:px-6"
                 data-skill={signal.name}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">{signal.name}</h3>
+                  <h3 className="text-[15px] font-semibold">{signal.name}</h3>
                   <span className="text-xs text-ink-soft">
                     {CONFIDENCE_LABEL[signal.confidence]} ·{" "}
                     {plural(
@@ -243,8 +248,20 @@ export function ClassSkillSignals({
                   <span className="font-medium text-ink">
                     Élèves concernés :{" "}
                   </span>
-                  {names.slice(0, 8).join(", ")}
-                  {names.length > 8 ? `, et ${names.length - 8} autres` : ""}
+                  {concerned.slice(0, 8).map((id, index) => (
+                    <Fragment key={id}>
+                      {index > 0 && ", "}
+                      <Link
+                        href={studentPath(id, overview.classInfo.id)}
+                        className="font-medium text-brand hover:underline"
+                      >
+                        {nameOf.get(id) ?? "Élève"}
+                      </Link>
+                    </Fragment>
+                  ))}
+                  {concerned.length > 8
+                    ? `, et ${plural(concerned.length - 8, "autre", "autres")}`
+                    : ""}
                 </p>
                 <p className="mt-2 text-xs text-ink-soft">
                   {signal.persistent >= 2
@@ -267,6 +284,7 @@ export function ClassRecentEvaluations({
   overview: ClassOverview;
   dataset: EvaluationDataset;
 }) {
+  const [showAll, setShowAll] = useState(false);
   const classId = overview.classInfo.id;
   const total = overview.classInfo.studentIds.length;
   const inClass = new Set(overview.classInfo.studentIds);
@@ -276,63 +294,80 @@ export function ClassRecentEvaluations({
       (a, b) =>
         b.date.localeCompare(a.date) || a.name.localeCompare(b.name, "fr"),
     );
+  const shown = showAll ? evaluations : evaluations.slice(0, EVALUATION_LIMIT);
   return (
-    <section aria-labelledby="class-evaluations-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="class-evaluations-title" className="text-lg font-semibold">
-          Évaluations de la classe
-        </h2>
-        <Link
-          href={`/app/evaluations/nouvelle?classe=${encodeURIComponent(classId)}`}
-          className="text-sm font-medium text-brand"
-        >
-          Ajouter une évaluation →
-        </Link>
-      </div>
+    <section
+      aria-labelledby="class-evaluations-title"
+      className="panel overflow-hidden"
+    >
+      <h2 id="class-evaluations-title" className="text-lg font-semibold">
+        Évaluations de la classe
+      </h2>
       {evaluations.length ? (
-        <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
-          {evaluations.map((evaluation) => {
-            const grades = dataset.rawGrades.filter(
-              (g) =>
-                g.evaluationId === evaluation.id && inClass.has(g.studentId),
-            );
-            const absent = grades.filter((g) => g.absent).length;
-            const withLevels = grades.filter(
-              (g) =>
-                !g.absent && Object.values(g.skillLevels ?? {}).some(Boolean),
-            ).length;
-            const missing = Math.max(0, total - grades.length);
-            return (
-              <li key={evaluation.id}>
-                <Link
-                  href={`/app/evaluations/${evaluation.id}`}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4 text-sm hover:bg-paper"
-                >
-                  <span>
-                    <span className="font-medium">{evaluation.name}</span>
-                    <span className="block text-xs text-ink-soft">
-                      {grades.length - absent} saisies sur {total}
-                      {absent
-                        ? ` · ${plural(absent, "absence", "absences")}`
-                        : ""}
-                      {missing
-                        ? ` · ${plural(missing, "élève sans saisie", "élèves sans saisie")}`
-                        : ""}
-                      {evaluation.skillIds.length
-                        ? ` · compétences renseignées pour ${withLevels} élève${withLevels > 1 ? "s" : ""}`
-                        : " · aucune compétence associée"}
+        <div className="-mx-5 -mb-5 mt-4 border-t border-border sm:-mx-6 sm:-mb-6">
+          <ul id="class-evaluations-list" className="divide-y divide-border">
+            {shown.map((evaluation) => {
+              const grades = dataset.rawGrades.filter(
+                (g) =>
+                  g.evaluationId === evaluation.id && inClass.has(g.studentId),
+              );
+              const absent = grades.filter((g) => g.absent).length;
+              const withLevels = grades.filter(
+                (g) =>
+                  !g.absent && Object.values(g.skillLevels ?? {}).some(Boolean),
+              ).length;
+              const missing = Math.max(0, total - grades.length);
+              return (
+                <li key={evaluation.id}>
+                  <Link
+                    href={`/app/evaluations/${evaluation.id}`}
+                    className="group flex items-center justify-between gap-4 px-5 py-3.5 text-sm hover:bg-paper sm:px-6"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium text-ink">
+                        {evaluation.name}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-soft">
+                        {formatDate(evaluation.date)} ·{" "}
+                        {plural(grades.length - absent, "saisie", "saisies")} sur{" "}
+                        {total}
+                        {absent
+                          ? ` · ${plural(absent, "absence", "absences")}`
+                          : ""}
+                        {missing
+                          ? ` · ${plural(missing, "élève sans saisie", "élèves sans saisie")}`
+                          : ""}
+                        {evaluation.skillIds.length
+                          ? ` · compétences renseignées pour ${plural(withLevels, "élève", "élèves")}`
+                          : " · aucune compétence associée"}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-ink-soft">
-                    {formatDate(evaluation.date)} →
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    <ChevronRight
+                      size={16}
+                      aria-hidden="true"
+                      className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {evaluations.length > EVALUATION_LIMIT && (
+            <button
+              type="button"
+              aria-expanded={showAll}
+              aria-controls="class-evaluations-list"
+              onClick={() => setShowAll(!showAll)}
+              className="w-full border-t border-border px-5 py-3 text-left text-sm font-medium text-brand hover:bg-paper sm:px-6"
+            >
+              {showAll
+                ? "Réduire la liste"
+                : `Voir les ${evaluations.length} évaluations`}
+            </button>
+          )}
+        </div>
       ) : (
-        <p className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm text-ink-soft">
+        <p className="mt-3 text-sm text-ink-soft">
           Aucune évaluation pour cette classe. Ajoutez-en une pour commencer le
           suivi : notes, absences et compétences observées.
         </p>

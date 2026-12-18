@@ -2,7 +2,13 @@
 
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import {
+  ChevronRight,
+  Minus,
+  Search,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
 import {
   CONFIDENCE_LABEL,
   SKILL_LEVEL_LABEL,
@@ -16,7 +22,16 @@ import {
   type SkillLevelFilter,
 } from "@/lib/student-evidence";
 import { Input } from "@/components/ui/input";
-import { cn, formatScore, initials, studentPath } from "@/lib/utils";
+import {
+  cn,
+  formatScore,
+  initials,
+  plural,
+  studentPath,
+} from "@/lib/utils";
+
+/** Phones list the students as cards: the first ones, then all on request. */
+const MOBILE_LIMIT = 8;
 
 const FILTERS: { value: StatusLevel | "all"; label: string }[] = [
   { value: "all", label: "Tous" },
@@ -30,19 +45,20 @@ function EvolutionCell({ evolution }: { evolution: number | null }) {
   if (evolution > 0.3)
     return (
       <span className="inline-flex items-center gap-1 text-normal">
-        <TrendingUp className="h-3.5 w-3.5" />+{formatScore(evolution)}
+        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />+
+        {formatScore(evolution)}
       </span>
     );
   if (evolution < -0.3)
     return (
-      <span className="inline-flex items-center gap-1 text-watch">
-        <TrendingDown className="h-3.5 w-3.5" />
+      <span className="inline-flex items-center gap-1 text-ink">
+        <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
         {formatScore(evolution)}
       </span>
     );
   return (
     <span className="inline-flex items-center gap-1 text-muted">
-      <Minus className="h-3.5 w-3.5" />
+      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
       stable
     </span>
   );
@@ -61,6 +77,7 @@ export function StudentRoster({
   const selectId = useId();
   const [skillId, setSkillId] = useState("");
   const [level, setLevel] = useState<SkillLevelFilter>("all");
+  const [showAllMobile, setShowAllMobile] = useState(false);
   const filtered = useMemo(
     () =>
       filterStudentRoster(analyses, {
@@ -109,8 +126,8 @@ export function StudentRoster({
             </button>
           ))}
         </div>
-        <span role="status" className="ml-auto text-sm text-muted">
-          {filtered.length} élève{filtered.length > 1 ? "s" : ""}
+        <span role="status" className="ml-auto text-sm text-ink-soft">
+          {plural(filtered.length, "élève", "élèves")}
         </span>
       </div>
 
@@ -129,7 +146,7 @@ export function StudentRoster({
               setSkillId(event.target.value);
               setLevel("all");
             }}
-            className="h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm"
+            className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm"
           >
             <option value="">Vue d’ensemble</option>
             {skills.map((skill) => (
@@ -153,7 +170,7 @@ export function StudentRoster({
             onChange={(event) =>
               setLevel(event.target.value as SkillLevelFilter)
             }
-            className="h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm disabled:opacity-50"
+            className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm disabled:opacity-50"
           >
             <option value="all">Tous les niveaux</option>
             {Object.entries(SKILL_LEVEL_LABEL).map(([value, label]) => (
@@ -187,26 +204,39 @@ export function StudentRoster({
         </p>
       )}
 
-      <ul className="mt-4 divide-y divide-border border-y border-border md:hidden">
-        {filtered.map((a) => (
+      <ul
+        id={`${selectId}-mobile-list`}
+        className="mt-4 divide-y divide-border border-y border-border md:hidden"
+      >
+        {(showAllMobile
+          ? filtered
+          : filtered.slice(0, MOBILE_LIMIT)
+        ).map((a) => (
           <li key={a.studentId}>
-            <Link href={studentPath(a.studentId, a.classId)} className="block py-4">
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium">{a.name}</span>
-                <EvolutionCell evolution={a.evolution} />
+            <Link
+              href={studentPath(a.studentId, a.classId)}
+              className="group flex items-center justify-between gap-3 py-3.5"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium text-brand">{a.name}</span>
+                  <EvolutionCell evolution={a.evolution} />
+                </span>
+                <span className="mt-1 block text-sm text-ink-soft">
+                  {activeSkill
+                    ? `${activeSkill.name} : ${
+                        latestSkillLevel(a, skillId)
+                          ? SKILL_LEVEL_LABEL[latestSkillLevel(a, skillId)!]
+                          : "Non renseigné"
+                      }`
+                    : a.summary}
+                </span>
               </span>
-              <span className="mt-2 block text-sm text-ink-soft">
-                {activeSkill
-                  ? `${activeSkill.name} : ${
-                      latestSkillLevel(a, skillId)
-                        ? SKILL_LEVEL_LABEL[latestSkillLevel(a, skillId)!]
-                        : "Non renseigné"
-                    }`
-                  : a.summary}
-              </span>
-              <span className="mt-2 block text-xs text-brand">
-                Ouvrir la fiche →
-              </span>
+              <ChevronRight
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+              />
             </Link>
           </li>
         ))}
@@ -216,15 +246,28 @@ export function StudentRoster({
           </li>
         )}
       </ul>
+      {filtered.length > MOBILE_LIMIT && (
+        <button
+          type="button"
+          aria-expanded={showAllMobile}
+          aria-controls={`${selectId}-mobile-list`}
+          onClick={() => setShowAllMobile(!showAllMobile)}
+          className="w-full py-3 text-left text-sm font-medium text-brand md:hidden"
+        >
+          {showAllMobile
+            ? "Réduire la liste"
+            : `Voir les ${filtered.length} élèves`}
+        </button>
+      )}
       <div
         role="region"
         aria-label="Liste des élèves, défilement horizontal et vertical"
         tabIndex={0}
-        className="mt-4 hidden md:block table-scroll rounded-[var(--radius-lg)] border border-border bg-surface"
+        className="table-scroll mt-4 hidden rounded-md border border-border bg-surface md:block"
       >
         <table className="w-full min-w-[780px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-surface">
-            <tr className="border-b border-border text-[11px] uppercase tracking-[0.06em] text-muted">
+            <tr className="border-b border-border text-xs uppercase text-ink-soft">
               <th scope="col" className="px-5 py-3 font-medium">
                 Nom
               </th>
@@ -269,7 +312,7 @@ export function StudentRoster({
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper text-xs font-semibold text-ink-soft">
                         {initials(a.name)}
                       </span>
-                      <span className="font-medium text-ink hover:text-brand">
+                      <span className="font-medium text-brand hover:underline">
                         {a.name}
                       </span>
                     </Link>
@@ -295,9 +338,13 @@ export function StudentRoster({
                     {displayedSkill && displayedSkill.testedCount > 0 ? (
                       <>
                         {CONFIDENCE_LABEL[displayedSkill.confidence]}
-                        <span className="mt-1 block">
-                          Basé sur {displayedSkill.testedCount} évaluation
-                          {displayedSkill.testedCount > 1 ? "s" : ""}
+                        <span className="mt-0.5 block">
+                          Basé sur{" "}
+                          {plural(
+                            displayedSkill.testedCount,
+                            "évaluation",
+                            "évaluations",
+                          )}
                         </span>
                       </>
                     ) : (
@@ -306,7 +353,7 @@ export function StudentRoster({
                   </td>
                   <td className="px-4 py-2.5 tabular-nums text-ink-soft">
                     {last?.absent
-                      ? "Absent(e)"
+                      ? "Absence"
                       : last?.score != null
                         ? `${formatScore(last.score)} / 20`
                         : "—"}

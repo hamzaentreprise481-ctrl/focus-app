@@ -13,13 +13,69 @@ import type {
 } from "@/lib/pedagogy/types";
 import { Button } from "@/components/ui/button";
 import { Feedback, SectionLoading } from "@/components/ui/feedback";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateShort } from "@/lib/utils";
 import {
   ANALYSIS_STATUS_LABEL,
   analysisOutcomeMessage,
   CONFIDENCE_LABEL,
   RECOMMENDATION_STATUS_LABEL,
 } from "@/components/students/pedagogy-labels";
+
+type ObservationState = "confirmed" | "pending" | "dismissed" | "no_error";
+
+function observationState(
+  observation: PedagogicalSnapshot["notions"][number]["observations"][number],
+): ObservationState {
+  if (observation.kind === "no_error") return "no_error";
+  if (observation.teacherDecision === "validated") return "confirmed";
+  if (observation.teacherDecision === "dismissed") return "dismissed";
+  return "pending";
+}
+
+/** A confirmed error is the teacher's decision (filled brand dot); a pending
+ *  hypothesis is the AI's (violet); « sans erreur observée » stays a hollow,
+ *  neutral mark: it is never presented as mastery. */
+const OBSERVATION_STYLE: Record<
+  ObservationState,
+  { label: string; dot: string; chip: string }
+> = {
+  confirmed: {
+    label: "erreur confirmée",
+    dot: "bg-brand",
+    chip: "border-brand/30 bg-brand-soft font-medium text-brand-ink",
+  },
+  pending: {
+    label: "hypothèse à examiner",
+    dot: "bg-hypothesis",
+    chip: "border-hypothesis/30 bg-hypothesis-soft text-hypothesis",
+  },
+  dismissed: {
+    label: "hypothèse écartée",
+    dot: "border border-muted bg-transparent",
+    chip: "border-border bg-surface text-muted",
+  },
+  no_error: {
+    label: "sans erreur observée",
+    dot: "border-[1.5px] border-ink-soft bg-transparent",
+    chip: "border-border bg-surface text-ink-soft",
+  },
+};
+
+function NotionLegend() {
+  return (
+    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+      {(["confirmed", "pending", "no_error"] as const).map((state) => (
+        <span key={state} className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${OBSERVATION_STYLE[state].dot}`}
+          />
+          {OBSERVATION_STYLE[state].label}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 export function RecommendationCard({
   recommendation,
@@ -31,35 +87,42 @@ export function RecommendationCard({
   busy?: boolean;
 }) {
   const [note, setNote] = useState(recommendation.teacherNote ?? "");
+  // The note stays folded until the teacher asks for it (or already wrote one).
+  const [noteOpen, setNoteOpen] = useState(!!recommendation.teacherNote);
   const confirmed = recommendation.status === "validated";
   const pending = recommendation.status === "pending";
+  const noteId = `note-${recommendation.id}`;
   const decisionControls = onDecide ? (
     <div className="mt-4 border-t border-border pt-4">
-      <p className="mb-2 text-sm font-semibold">Votre décision</p>
+      <p className="text-sm font-semibold">Votre décision</p>
       {pending && (
-        <p className="mb-3 text-xs text-ink-soft">
+        <p className="mt-1 text-xs text-ink-soft">
           Confirmer ajoute l’observation au suivi. Écarter conserve la
           proposition dans l’historique sans la compter comme difficulté
           confirmée.
         </p>
       )}
-      <label
-        htmlFor={`note-${recommendation.id}`}
-        className="block text-xs font-medium text-ink-soft"
-      >
-        Note (facultatif) — lisible par les professeurs de cette matière dans la
-        classe, jamais par l’élève
-      </label>
-      <textarea
-        id={`note-${recommendation.id}`}
-        rows={2}
-        maxLength={1000}
-        value={note}
-        disabled={busy}
-        onChange={(event) => setNote(event.target.value)}
-        className="mt-1 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-2 text-sm"
-      />
-      <div className="mt-3 flex flex-wrap gap-2">
+      {noteOpen && (
+        <div className="mt-3">
+          <label
+            htmlFor={noteId}
+            className="block text-xs font-medium text-ink-soft"
+          >
+            Note (facultatif) — lisible par les professeurs de cette matière
+            dans la classe, jamais par l’élève
+          </label>
+          <textarea
+            id={noteId}
+            rows={2}
+            maxLength={1000}
+            value={note}
+            disabled={busy}
+            onChange={(event) => setNote(event.target.value)}
+            className="mt-1 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-2 text-sm"
+          />
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {!confirmed && (
           <Button disabled={busy} onClick={() => onDecide("validate", note)}>
             Confirmer l’observation
@@ -72,6 +135,22 @@ export function RecommendationCard({
             onClick={() => onDecide("dismiss", note)}
           >
             Écarter
+          </Button>
+        )}
+        {!noteOpen && (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            aria-expanded={false}
+            onClick={() => {
+              setNoteOpen(true);
+              // Focus the field once it is rendered.
+              requestAnimationFrame(() =>
+                document.getElementById(noteId)?.focus(),
+              );
+            }}
+          >
+            Ajouter une note
           </Button>
         )}
         {busy && (
@@ -89,7 +168,7 @@ export function RecommendationCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
         <p
-          className={`text-sm font-semibold ${confirmed ? "text-normal" : pending ? "text-watch" : "text-ink-soft"}`}
+          className={`text-sm font-semibold ${confirmed ? "text-brand-ink" : pending ? "text-hypothesis" : "text-ink-soft"}`}
         >
           {RECOMMENDATION_STATUS_LABEL[recommendation.status]}
         </p>
@@ -353,14 +432,14 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
     <section
       id="suivi-pedagogique"
       aria-labelledby="pedagogical-ai-title"
-      className="rounded-xl border border-border bg-surface p-5 sm:p-6"
+      className="panel scroll-mt-6"
     >
       <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
         Suivi fondé sur les copies · Mathématiques
       </p>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="pedagogical-ai-title" className="text-xl font-medium">
+          <h2 id="pedagogical-ai-title" className="text-lg font-semibold">
             Ce que montrent les copies
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
@@ -381,7 +460,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
       {loadError && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-border p-4 text-sm"
+          className="mt-4 rounded-md border border-border p-4 text-sm"
         >
           <p>{loadError}</p>
           <Button
@@ -402,7 +481,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
       {snapshot && (
         <div className="mt-5 space-y-6">
           {!snapshot.aiConfigured && (
-            <p className="rounded-lg bg-watch-soft p-3 text-sm text-watch">
+            <p className="rounded-md bg-watch-soft p-3 text-sm text-watch">
               L’analyse automatique n’est pas activée sur ce serveur. Les copies
               saisies restent enregistrées et pourront être analysées plus tard.
             </p>
@@ -418,34 +497,43 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
                 notion a été analysée sans erreur ; ce n’est pas une maîtrise
                 acquise.
               </p>
-              <ul className="mt-2 space-y-2">
+              <NotionLegend />
+              <ul className="mt-2 divide-y divide-border rounded-[var(--radius-md)] border border-border">
                 {snapshot.notions.map((notion) => (
                   <li
                     key={notion.code}
-                    className="rounded-[var(--radius-md)] border border-border px-4 py-3 text-sm"
+                    className="grid gap-2 px-4 py-3 text-sm md:grid-cols-[minmax(0,14rem)_1fr] md:gap-4"
                   >
                     <p className="font-medium text-ink">{notion.title}</p>
-                    <ol className="mt-2 space-y-2 text-sm">
-                      {notion.observations.map((observation) => (
-                        <li
-                          key={`${observation.assessmentId}-${observation.kind}`}
-                        >
-                          <Link
-                            className="text-brand underline"
-                            href={`/app/evaluations/${observation.assessmentId}?eleve=${studentId}#copies`}
+                    <ol className="flex flex-wrap gap-1.5">
+                      {notion.observations.map((observation) => {
+                        const state = observationState(observation);
+                        return (
+                          <li
+                            key={`${observation.assessmentId}-${observation.kind}`}
                           >
-                            {formatDate(observation.assessmentDate)}
-                          </Link>{" "}
-                          ·{" "}
-                          {observation.kind === "no_error"
-                            ? "sans erreur observée"
-                            : observation.teacherDecision === "validated"
-                              ? "erreur confirmée"
-                              : observation.teacherDecision === "dismissed"
-                                ? "hypothèse écartée"
-                                : "hypothèse à examiner"}
-                        </li>
-                      ))}
+                            <Link
+                              title={observation.assessmentTitle}
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:border-border-strong hover:bg-paper ${OBSERVATION_STYLE[state].chip}`}
+                              href={`/app/evaluations/${observation.assessmentId}?eleve=${studentId}#copies`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`h-2 w-2 shrink-0 rounded-full ${OBSERVATION_STYLE[state].dot}`}
+                              />
+                              <span className="tabular-nums">
+                                {formatDateShort(observation.assessmentDate)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              {OBSERVATION_STYLE[state].label}
+                              <span className="sr-only">
+                                {" "}
+                                — {observation.assessmentTitle}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ol>
                   </li>
                 ))}
@@ -498,7 +586,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
           )}
 
           {snapshot.assessments.length === 0 ? (
-            <p className="rounded-lg bg-paper p-3 text-sm text-ink-soft">
+            <p className="rounded-md bg-paper p-3 text-sm text-ink-soft">
               Aucune copie détaillée pour cet élève. Depuis une évaluation,
               ajoutez le sujet et le corrigé, puis saisissez la réponse de
               l’élève : l’analyse devient alors possible.{" "}
@@ -527,10 +615,12 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
                       >
                         {assessment.title}
                       </Link>
-                      <p className="text-xs text-muted">
+                      <p className="text-xs text-ink-soft">
                         {formatDate(assessment.date)} ·{" "}
-                        {assessment.answeredCount}/{assessment.questionCount}{" "}
-                        réponse(s) saisie(s) ·{" "}
+                        {assessment.answeredCount > 1
+                          ? `${assessment.answeredCount} réponses saisies`
+                          : `${assessment.answeredCount} réponse saisie`}{" "}
+                        sur {assessment.questionCount} ·{" "}
                         {assessment.answeredCount === 0
                           ? "pas de réponse saisie"
                           : assessment.status

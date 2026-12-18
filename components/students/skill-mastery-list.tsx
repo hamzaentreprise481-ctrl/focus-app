@@ -2,7 +2,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import type { SkillMastery } from "@/lib/analysis";
 import { CONFIDENCE_LABEL } from "@/lib/analysis";
 import { MasteryBar } from "@/components/ui/mastery-bar";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 
 export function SkillMasteryList({ skills }: { skills: SkillMastery[] }) {
   const tested = [...skills]
@@ -27,19 +27,24 @@ export function SkillMasteryList({ skills }: { skills: SkillMastery[] }) {
                 )}
               >
                 {skill.trend === "hausse" && (
-                  <TrendingUp className="h-3.5 w-3.5 text-normal" />
+                  <TrendingUp
+                    className="h-3.5 w-3.5 text-normal"
+                    aria-label="en hausse"
+                  />
                 )}
                 {skill.trend === "baisse" && (
-                  <TrendingDown className="h-3.5 w-3.5 text-attention" />
+                  <TrendingDown
+                    className="h-3.5 w-3.5 text-ink"
+                    aria-label="en baisse"
+                  />
                 )}
                 {skill.percent}%
               </span>
             </div>
             <MasteryBar percent={skill.percent} />
-            <p className="mt-1 text-xs text-muted">
-              {CONFIDENCE_LABEL[skill.confidence]} · {skill.testedCount}{" "}
-              évaluation
-              {skill.testedCount > 1 ? "s" : ""}
+            <p className="mt-1 text-xs text-ink-soft">
+              {CONFIDENCE_LABEL[skill.confidence]} ·{" "}
+              {plural(skill.testedCount, "évaluation", "évaluations")}
             </p>
           </div>
         ))}
