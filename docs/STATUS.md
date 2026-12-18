@@ -1,8 +1,35 @@
 # FOCUS — état courant
 
-Dernière vérification : **18 décembre 2026**, par Claude Code, sur git et GitHub seulement (voir la section ci-dessous). Audit complet précédent : **12 novembre 2026**, en lecture seule (aucune migration appliquée, aucun déploiement, aucune écriture en base).
+Dernière mise à jour : **18 décembre 2026**. Deux volets ce jour : décisions du propriétaire et exécution sur `focus-app-staging` (section suivante) ; git et GitHub seulement (section d'après). Audit du live du **12 novembre 2026** : lecture seule (aucune migration appliquée sur le live, aucun déploiement, aucune écriture sur le live). Les 29 migrations et la proposition `20261010100000` n'ont été appliquées que sur `focus-app-staging`.
 
 Ce document remplace, pour l'état courant, les statuts d'octobre de `docs/handoffs/` (conservés comme historique). Règle : chaque ligne porte sa preuve ; sans accès, écrire « non vérifié ».
+
+## Mise à jour du 18 décembre 2026 — Décisions validées et exécution staging
+
+Décisions validées par le propriétaire le **18 décembre 2026** :
+- **Branche canonique** : `work/verify-v1-20261113` (`8d43031`, PR #22).
+- **Projet Supabase de staging** : `focus-app-staging` (ref `cckjuyjuraxfayuwtdct`, région `eu-west-3`, 0 $/mois, statut `ACTIVE_HEALTHY`, URL `https://cckjuyjuraxfayuwtdct.supabase.co`), strictement séparé du projet live `wznqeofsvbutbvbyxfab`.
+
+### Vérifications effectuées sur `focus-app-staging` (`cckjuyjuraxfayuwtdct`)
+
+| Contrôle | Résultat observé | Détail / limite |
+| --- | --- | --- |
+| 29 migrations (`20260910164313` → `20261009120000`) | **Appliquées (29/29)** | Base créée vierge ; historique `supabase_migrations.schema_migrations` normalisé aux versions canoniques des fichiers (l'outil `apply_migration` générant des timestamps UTC courants). |
+| `public.focus_schema_version()` | **`20261009120000`** | Conforme à `REQUIRED_SCHEMA_VERSION` (`lib/deployment-health.ts`). |
+| Contrôles `supabase/staging/verify.sql` (par section) | **Schéma, programme, RLS, fonctions et garde-fous IA : OK** | 41/41 tables `public` avec RLS ; 0 privilège `anon` ; seule `focus_schema_version` exécutable par `anon` ; 0 politique `auth.uid()` par ligne ; 0 `TRUNCATE` pour `authenticated` ; 18/18 fonctions applicatives présentes ; 99 nœuds Seconde, 330 relations, 272 objectifs, 99 erreurs types, 99 remédiations ; 3 politiques Storage `focus_scan_imports_*`. **3 écarts attendus sur staging vierge** : (1) 44 UUIDs historiques live générés à neuf (arrête `verify.sql` verbatim à l'étape 2), (2) bucket privé `focus-scan-imports` non encore provisionné (`npm run setup:scan-storage -- --commit`), (3) `focus_private.engine_keys` vide (clé neuve à installer). |
+| Proposition `20261010100000_direction_read_only_official_data.sql` | **Vérifiée (aller-retour UP / DOWN / UP) et laissée active sur staging** | 26 politiques `RESTRICTIVE` présentes dans `pg_policies` ; rollback `.down.sql` vérifié (0 politique `RESTRICTIVE`) puis réappliquée ; `focus_schema_version()` reste `20261009120000` ; non déplacée dans `supabase/migrations/` sur GitHub. |
+| Sondes RLS SQL réelles (transaction `ROLLBACK`, données fictives) | **OK (`RLS_PROBE_OK`, 0 ligne résiduelle)** | Confirmé : `admin` (Direction) lit les données établissement, ne peut ni modifier/supprimer `assessments` / `assessment_results` ni s'auto-élever dans `school_memberships` / `teacher_assignments`, et conserve la gestion des autres comptes ; le professeur propriétaire conserve ses écritures ; un professeur `disabled` (`20261007090000`) perd `teaches_class_subject`. (`supabase/staging/rls-probe.sql` non exécutable tel quel sans jeu de données préalable.) |
+| Advisors Supabase (`get_advisors`) | **Aucun nouvel avertissement** | Sécurité : 3 `INFO` `rls_enabled_no_policy` (`focus_private.engine_keys`, `curriculum_catalogue_imports`, `curriculum_import_runs`), 1 `WARN` `focus_schema_version` pour `anon`, 12 `WARN` fonctions `SECURITY DEFINER` pour `authenticated` (tous attendus). Performance : 81 `INFO` `unused_index` (base vierge), 0 `auth_rls_initplan`, 0 FK non indexée. |
+
+### Points ouverts / non vérifiés au 18 décembre 2026
+
+- **Vercel Preview (`focus-app-nhkt`)** : **non vérifié** — le connecteur Vercel reçoit un `403` sur l'équipe `hamzaentreprise481-8876s-projects`. Variables d'environnement Preview/Production non lues et non modifiées.
+- **Clé de signature et stockage scans sur staging** : clé neuve `FOCUS_ANALYSIS_SIGNING_KEY` (à installer dans `focus_private.engine_keys` et en variable Preview) et bucket privé `focus-scan-imports` (`npm run setup:scan-storage -- --commit`) restent à provisionner.
+- **Mots de passe compromis** : dernière preuve le 12 novembre, protection désactivée sur le live (advisor `auth_leaked_password_protection`). Non revérifié le 18 décembre (ni sur le live, ni dans les advisors de staging cités ci-dessus).
+- **Analyse IA réelle** : jamais prouvée sur modèle réel ; aucun essai le 18 décembre.
+- **Copie locale** : `/Users/hamza/Documents/ChatGPT/focus/focus-app` (à `b6be926` avec diff local non commité selon le relevé précédent) reste en attente d'accord local de Hamza avant resynchronisation sur `work/verify-v1-20261113` (`8d43031`).
+- **Observation projet live** : `list_projects` signale le projet live `wznqeofsvbutbvbyxfab` (`focus-app`) avec le statut `INACTIVE` (non interrogé, zéro contact avec le live).
+- **Aucune fusion dans `main`** et **aucun déploiement en production**.
 
 ## Mise à jour du 18 décembre 2026 (git et GitHub uniquement)
 
@@ -55,9 +82,11 @@ Le détail des étapes du job `verify` (typecheck, lint, tests, build, routes, E
 
 ### Blocages : changements depuis le 12 novembre
 
-- Aucun blocage levé de façon vérifiée. Le live était encore à `20261004090000` le 14 novembre (run `43580641451`) ; non revérifié depuis.
-- Nouveau point à trancher : branche candidate. `apex/focus-teacher-lessons-20261217` contient `8d43031` mais ni `feature/visual-pedagogy-20261122` ni `claude/finish-focus-v1`.
-- Nouveau point : la version de `FOCUS_PRODUCT.md` diffère selon la branche ; celle de la branche APEX n'est pas validée.
+Ce paragraphe enregistre le relevé git et GitHub seulement. La section « Décisions validées et exécution staging » ci-dessus lève la désignation de branche et le staging ; elle ne modifie pas le constat live du 14 novembre.
+
+- Le live était encore à `20261004090000` le 14 novembre (run `43580641451`) ; non revérifié depuis. Aucune écriture sur le live le 18 décembre.
+- Branche canonique tranchée le 18 décembre : `work/verify-v1-20261113`. Les autres lignes restent ouvertes : `apex/focus-teacher-lessons-20261217` contient `8d43031` mais ni `feature/visual-pedagogy-20261122` ni `claude/finish-focus-v1`.
+- La version de `FOCUS_PRODUCT.md` diffère selon la branche ; celle de la branche APEX n'est pas validée.
 
 ## Ce qui a été inspecté
 
@@ -96,25 +125,37 @@ Le pack rapportait un état issu d'une conversation ChatGPT, sans vérification.
 
 ## Blocages avant production
 
-1. Trois migrations non appliquées, dont le correctif de désactivation des enseignants.
-2. Rôle `admin` en écriture en base (proposition non appliquée).
-3. Protection contre les mots de passe compromis désactivée.
-4. Analyse IA et Assistant élève jamais prouvés sur modèle réel.
-5. Aucun environnement de staging (procédure : `docs/STAGING.md`).
-6. Vercel non vérifié : projet lié, branche et commit servis, variables d'environnement.
-7. Branche canonique non désignée ; `main` est toujours la V0.
+État au **18 décembre 2026**. Ce qui est levé ce jour n'est plus un blocage. Ce qui reste ouvert garde la date de sa dernière preuve. L'audit du 12 novembre, plus haut, n'est pas réécrit.
+
+Levés le 18 décembre 2026 :
+- Branche canonique désignée : `work/verify-v1-20261113` (`8d43031`, PR #22).
+- Staging créé : `focus-app-staging` (`cckjuyjuraxfayuwtdct`), 29/29 migrations appliquées, `focus_schema_version()` = `20261009120000`.
+- Proposition « Direction en lecture seule » (`20261010100000`) vérifiée sur ce staging (aller-retour UP / DOWN / UP) et laissée active. Elle n'est pas dans `supabase/migrations/` sur GitHub et n'est pas sur le live.
+
+Encore ouverts :
+1. Live `wznqeofsvbutbvbyxfab` non migré et non interrogé le 18 décembre (`list_projects` : `INACTIVE`, zéro contact). Dernière preuve de schéma : `20261004090000` le 14 novembre (run `43580641451`). Les migrations `20261007090000`, `20261007130000`, `20261009120000` et la proposition `20261010100000` n'y sont pas appliquées. `main` reste la V0 (`6a88301`). Aucune fusion dans `main`, aucun déploiement en production.
+2. Vercel Preview (`focus-app-nhkt`) : connecteur en `403` sur l'équipe `hamzaentreprise481-8876s-projects`. Variables Preview et Production non lues, non modifiées.
+3. Clé neuve `FOCUS_ANALYSIS_SIGNING_KEY` absente : `focus_private.engine_keys` vide sur le staging ; variable Preview non créée.
+4. Bucket privé `focus-scan-imports` non provisionné sur le staging (`npm run setup:scan-storage -- --commit` non lancé). Sur le live, aucun bucket au 12 novembre.
+5. Protection contre les mots de passe compromis : désactivée sur le live au 12 novembre (advisor `auth_leaked_password_protection`). Non revérifiée le 18 décembre.
+6. Analyse IA et Assistant élève jamais prouvés sur modèle réel. Aucun essai payant le 18 décembre.
 
 ## Ordre proposé (chaque étape demande l'accord du propriétaire)
 
-1. Désigner la branche canonique et réconcilier les deux lignes.
-2. Créer le staging selon `docs/STAGING.md` et y appliquer les trois migrations, après lecture de leur contenu et de leurs retours arrière.
-3. Examiner puis appliquer sur staging la proposition « Direction en lecture seule ».
-4. Activer la protection contre les mots de passe compromis.
-5. Lancer une analyse IA réelle de bout en bout sur staging, avec des données fictives.
-6. Relancer `typecheck`, `lint`, `test`, `test:routes`, `test:e2e`, `build` sur le commit candidat.
-7. Seulement ensuite : live, puis `main`.
+Fait le 18 décembre 2026 :
+1. Branche canonique : `work/verify-v1-20261113`. Le sort des autres lignes (`claude/finish-focus-v1`, `feature/visual-pedagogy-20261122`, `apex/focus-teacher-lessons-20261217`) reste à décider ; aucune n'est fusionnée.
+2. Staging `focus-app-staging` créé ; les 29 migrations de la branche canonique y sont appliquées.
+3. Proposition `20261010100000` vérifiée sur ce staging et laissée active. Adoption dans `supabase/migrations/`, puis promotion sur le live : non faite.
 
-**Prochaine action concrète** : accorder l'accès Vercel au connecteur pour lever le point 6, et trancher l'étape 1.
+À faire :
+4. Sur le staging seulement : installer `FOCUS_ANALYSIS_SIGNING_KEY` et créer le bucket privé `focus-scan-imports`. Ne pas toucher au live ni à la Production Vercel.
+5. Débloquer l'accès Vercel (403) et faire pointer la Preview vers `focus-app-staging`, sans modifier la Production.
+6. Activer la protection contre les mots de passe compromis (dernière preuve : désactivée sur le live, 12 novembre).
+7. Analyse IA réelle de bout en bout sur le staging, données fictives. Étape payante : budget et moment non décidés. Non lancée.
+8. Les contrôles hors Preview du commit `8d43031` ont réussi le 14 novembre (`verify` `43580593470`, `supabase` `43580593511`). `verify-preview` (`43580641451`) et `e2e` (`43580641448`) ont échoué parce que la Preview parlait au schéma live `20261004090000`. Les relancer une fois la Preview branchée sur le staging.
+9. Seulement ensuite, et par une validation explicite séparée : live `wznqeofsvbutbvbyxfab`, puis `main`.
+
+**Prochaine action concrète** : provisionner la clé de signature et le bucket `focus-scan-imports` sur `focus-app-staging`, et accorder l'accès Vercel au connecteur pour lever le 403. Ne pas fusionner dans `main`. Ne pas modifier `work/verify-v1-20261113`.
 
 ## Format de preuve
 
