@@ -1,7 +1,9 @@
 "use client";
 
 import { createClient } from "@supabase/supabase-js";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { parseScoreInput } from "@/lib/evaluation-entry";
+import { ScanSelection } from "./scan-selection";
 import { useRouter } from "next/navigation";
 import {
   confirmScanCopyAction,
@@ -20,6 +22,7 @@ import { Feedback } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/input";
 
 type ReviewState = ScanReviewCopy & {
+  scoreInput: string;
   saving?: boolean;
   saved?: boolean;
   error?: string | null;
@@ -34,9 +37,6 @@ const PAGE_ISSUE_LABEL: Record<string, string> = {
   reflet: "avec un reflet",
   pas_une_copie: "ne ressemble pas à une copie",
 };
-
-const isPdf = (file: File) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-const isImage = (file: File) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 
 function pageWarnings(pages: ScanPageReport[]) {
   return pages
@@ -58,7 +58,6 @@ export function ScanStackImport({
   students: { id: string; name: string }[];
   onImported?: () => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -70,28 +69,19 @@ export function ScanStackImport({
   const [warnings, setWarnings] = useState<string[]>([]);
 
   async function processFiles(files: File[]) {
+    if (pending && !window.confirm("Un nouvel import effacera les vérifications non enregistrées. Continuer ?")) return false;
     setError(null);
     setImported(null);
     setReview([]);
     setWarnings([]);
     setUnassignedPages([]);
-    if (!files.length) return;
-    const pdfs = files.filter(isPdf);
-    const photos = files.filter(isImage);
-    if (pdfs.length + photos.length !== files.length || (pdfs.length && photos.length) || pdfs.length > 1) {
-      setError("Choisissez soit un PDF, soit une ou plusieurs photos (JPEG, PNG) des pages, dans l’ordre.");
-      return;
-    }
-    if (photos.length > MAX_SCAN_IMAGES) {
-      setError(`${MAX_SCAN_IMAGES} photos au maximum par import. Pour une pile plus longue, utilisez un PDF.`);
-      return;
-    }
-
+    const pdf = files[0].type === "application/pdf" || /\.pdf$/i.test(files[0].name);
+    const photos = pdf ? [] : files;
     setBusy(true);
     const localWarnings: string[] = [];
     try {
-      let upload: Blob = pdfs[0];
-      let name = pdfs[0]?.name ?? "photos.pdf";
+      let upload: Blob = files[0];
+      let name = files[0]?.name ?? "photos.pdf";
       if (photos.length) {
         setProgress("Préparation des photos (orientation, netteté, luminosité)…");
         try {
@@ -107,7 +97,7 @@ export function ScanStackImport({
                 ? "Une photo n’a pas pu être ouverte par le navigateur (format HEIC ?). Exportez-la en JPEG puis réessayez."
                 : "Les photos n’ont pas pu être préparées. Réessayez."),
           );
-          return;
+          return false;
         }
       }
 
@@ -115,7 +105,7 @@ export function ScanStackImport({
       const prepared = await prepareScanUploadAction(assessmentId, name, upload.size);
       if (!prepared.ok) {
         setError(prepared.error);
-        return;
+        return false;
       }
       const client = createClient(prepared.url, prepared.key, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -127,28 +117,32 @@ export function ScanStackImport({
         .uploadToSignedUrl(prepared.path, prepared.token, upload, { contentType: "application/pdf", cacheControl: "0" });
       if (sent.error) {
         setError("Le fichier n’a pas pu être envoyé au stockage temporaire.");
-        return;
+        return false;
       }
 
       setProgress("FOCUS lit les copies : noms, notes, réponses et passages illisibles… (jusqu’à quelques minutes)");
       const result = await processScanImportAction(assessmentId, prepared.path);
       if (!result.ok) {
         setError(result.error);
-        return;
+        return false;
       }
       setImported(result.imported);
-      setReview(result.review);
+      setReview(result.review.map((copy) => ({
+        ...copy,
+        scoreInput: copy.score === null ? "" : String(copy.score).replace(".", ","),
+      })));
       setQuestions(result.questions);
       setWarnings([...localWarnings, ...pageWarnings(result.pages), ...result.warnings]);
       setUnassignedPages(result.unassignedPages);
       if (result.imported > 0) onImported?.();
       if (result.imported > 0 && result.review.length === 0) router.refresh();
+      return true;
     } catch {
       setError("L’import a échoué. Réessayez.");
+      return false;
     } finally {
       setBusy(false);
       setProgress("");
-      if (inputRef.current) inputRef.current.value = "";
     }
   }
 
@@ -173,8 +167,20 @@ export function ScanStackImport({
       patchReview(index, { error: "Choisissez d’abord l’élève." });
       return;
     }
+    const { scoreInput, ...candidate } = copy;
+    const parsed = parseScoreInput(scoreInput);
+    if (parsed.error) {
+      patchReview(index, { error: parsed.error, overwriteRequired: false });
+      return;
+    }
     patchReview(index, { saving: true, error: null });
-    const result = await confirmScanCopyAction(assessmentId, copy, overwrite);
+    let result;
+    try {
+      result = await confirmScanCopyAction(assessmentId, { ...candidate, score: parsed.value }, overwrite);
+    } catch {
+      patchReview(index, { saving: false, error: "Enregistrement non confirmé. Vérifiez la copie avant de réessayer." });
+      return;
+    }
     if (!result.ok) {
       patchReview(index, { saving: false, error: result.error, overwriteRequired: result.needsOverwrite === true });
       return;
@@ -207,23 +213,8 @@ export function ScanStackImport({
             deviné, et la copie vous est soumise.
           </p>
         </div>
-        <Button variant="secondary" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? "Traitement en cours…" : "Choisir le PDF ou les photos"}
-        </Button>
-        <input
-          ref={inputRef}
-          className="sr-only"
-          type="file"
-          multiple
-          accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
-          aria-label="PDF ou photos des copies"
-          disabled={busy}
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            if (files.length) void processFiles(files);
-          }}
-        />
       </div>
+      <ScanSelection busy={busy || review.some((copy) => copy.saving)} onImport={processFiles} />
 
       <p className="mt-3 text-xs text-muted">
         Fichier temporaire privé (PDF de 50 Mo ou {MAX_SCAN_IMAGES} photos au maximum), supprimé
@@ -293,7 +284,7 @@ export function ScanStackImport({
               </div>
 
               {!copy.saved && (
-                <>
+                <fieldset disabled={copy.saving} className="min-w-0">
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <div>
                       <Label htmlFor={`scan-student-${index}`}>Élève</Label>
@@ -317,10 +308,10 @@ export function ScanStackImport({
                         id={`scan-score-${index}`}
                         inputMode="decimal"
                         placeholder="Laisser vide si aucune note"
-                        value={copy.score ?? ""}
+                        value={copy.scoreInput}
+                        disabled={copy.saving}
                         onChange={(event) => {
-                          const value = event.target.value.trim().replace(",", ".");
-                          patchReview(index, { score: value === "" ? null : Number(value), error: null });
+                          patchReview(index, { scoreInput: event.target.value, error: null, overwriteRequired: false });
                         }}
                       />
                     </div>
@@ -399,7 +390,7 @@ export function ScanStackImport({
                           : "J’ai vérifié — importer cette copie"}
                     </Button>
                   </div>
-                </>
+                </fieldset>
               )}
             </article>
           ))}

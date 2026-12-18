@@ -141,8 +141,8 @@ after(async () => {
   await stack?.close();
 });
 
-async function teacherPage() {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, bypassCSP: true });
+async function teacherPage(localUpload = true) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, bypassCSP: localUpload });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -161,7 +161,10 @@ async function shot(page: Page, name: string) {
 }
 
 async function upload(page: Page, ...files: string[]) {
+  const clear = page.getByRole("button", { name: "Tout retirer", exact: true });
+  if (await clear.isVisible()) await clear.click();
   await page.getByLabel("PDF ou photos des copies").setInputFiles(files.map((file) => path.join(FIXTURES, file)));
+  await page.getByRole("button", { name: "Envoyer et lire les copies" }).click();
 }
 
 async function openCopy(page: Page, name: string) {
@@ -218,6 +221,14 @@ test("a photo of a hard-to-read copy: nothing unread is imported silently, nothi
   await page.getByText(/Question 2 — Développer B = \(x \+ 5\)²/).waitFor();
   assert.equal(stack.supabase.storedObjects().size, 0, "the temporary file is removed after the reading");
   await shot(page, "scan-1-review");
+  const score = page.getByLabel("Note sur 20", { exact: true });
+  await score.fill("");
+  await score.pressSequentially("12,5");
+  assert.equal(await score.inputValue(), "12,5");
+  await score.fill("21");
+  await page.getByRole("button", { name: "J’ai vérifié — importer cette copie" }).click();
+  await page.getByText("Doit être entre 0 et 20").waitFor();
+  await score.fill("11");
   await page.getByRole("button", { name: "J’ai vérifié — importer cette copie" }).click();
   await page.getByText("Importée", { exact: true }).waitFor();
 
@@ -359,6 +370,34 @@ test("unusable photos, documents that are not copies and an exhausted credit fai
   assert.equal(rows.rows.length, 0, "nothing was written for any failed import");
   assert.equal(stack.supabase.storedObjects().size, 0, "no temporary file left behind");
   await page.getByLabel("PDF ou photos des copies").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("pas une copie") });
-  await page.getByText("Choisissez soit un PDF, soit une ou plusieurs photos (JPEG, PNG) des pages, dans l’ordre.").waitFor();
+  await page.getByText("Choisissez des photos JPEG, PNG, WebP, HEIC ou HEIF.").waitFor();
   assert.deepEqual(errors, []);
+});
+
+test("local scan selection keeps the normal CSP and sends nothing before confirmation", async () => {
+  const { page, errors } = await teacherPage(false);
+  try {
+    await page.goto(`${origin}/app/evaluations/${failuresAssessment}`);
+    const section = page.locator("#scan-import");
+    await section.waitFor();
+    const posts: string[] = [];
+    page.on("request", (req) => { if (req.method() === "POST") posts.push(req.url()); });
+    const picker = section.getByLabel("PDF ou photos des copies");
+    await picker.setInputFiles(["E1-S3-C.jpg", "E1-S2-B.jpg"].map((file) => path.join(FIXTURES, file)));
+    await section.locator("img").first().evaluate((el) => (el as HTMLImageElement).decode());
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await section.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+    }
+    await section.getByRole("button", { name: "Monter la page 2" }).press("Enter");
+    assert.match(await section.locator("li").first().innerText(), /E1-S2-B/);
+    await section.getByRole("button", { name: "Retirer la page 2" }).click();
+    assert.equal(await section.locator("li").count(), 1);
+    await section.getByRole("button", { name: "Tout retirer" }).click();
+    assert.equal(await section.locator("li").count(), 0);
+    assert.deepEqual(posts, []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.context().close();
+  }
 });
