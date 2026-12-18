@@ -1,11 +1,13 @@
 import Link from "next/link";
+import styles from "./auth.module.css";
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#f4f6fa]">
+    <div className={`${styles.shell} min-h-screen bg-[#f4f6fa]`}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 sm:py-7">
         <Link
           href="/"

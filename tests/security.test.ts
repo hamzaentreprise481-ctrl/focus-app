@@ -103,9 +103,13 @@ test("all transitive public imports are isolated from application datasets and a
       visit(resolved);
     }
   }
-  [...walk("app/(marketing)"), ...walk("app/(auth)"), "app/layout.tsx"].forEach(
-    visit,
-  );
+  // The global 404 page reuses the public marketing shell.
+  [
+    ...walk("app/(marketing)"),
+    ...walk("app/(auth)"),
+    "app/layout.tsx",
+    "app/not-found.tsx",
+  ].forEach(visit);
 });
 test("every teacher page checks authentication before rendering", () => {
   const pages = walk("app/(teacher)").filter((f) => path.basename(f) === "page.tsx");
