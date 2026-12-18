@@ -20,6 +20,7 @@ import {
   ClassSkillSignals,
   ClassStudentGroups,
 } from "@/components/classes/class-overview";
+import { ClassPedagogyPanel } from "@/components/classes/class-pedagogy-panel";
 
 export default function ClassRosterPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -33,6 +34,15 @@ export default function ClassRosterPage() {
     .filter((e) => e.classId === slug)
     .sort((a, b) => b.date.localeCompare(a.date));
   const latest = evaluations[0];
+  // The pedagogical AI, and so its decision support, covers mathematics only.
+  const teachesMath = (
+    classInfo.subjects?.map((subject) => subject.name) ?? [classInfo.subject]
+  ).some((name) => name.toLocaleLowerCase("fr").includes("math"));
+  const studentNames = Object.fromEntries(
+    dataset.students
+      .filter((student) => student.classId === slug)
+      .map((student) => [student.id, student.name]),
+  );
 
   return (
     <div className="space-y-8">
@@ -67,6 +77,9 @@ export default function ClassRosterPage() {
         items={[
           { label: "Évaluations", href: "#evaluations" },
           { label: "Points à consulter", href: "#attention-classe" },
+          ...(teachesMath
+            ? [{ label: "Pilotage pédagogique", href: "#pilotage" }]
+            : []),
           { label: "Élèves", href: "#eleves" },
           { label: "Compétences", href: "#competences" },
         ]}
@@ -89,6 +102,11 @@ export default function ClassRosterPage() {
           <ClassStudentGroups overview={overview} />
         )}
       </div>
+      {teachesMath && classInfo.studentIds.length > 0 && (
+        <div id="pilotage" className="scroll-mt-6">
+          <ClassPedagogyPanel classId={slug} studentNames={studentNames} />
+        </div>
+      )}
       <section
         id="eleves"
         className="scroll-mt-6"
