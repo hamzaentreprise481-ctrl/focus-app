@@ -1,6 +1,6 @@
-// The Direction read-only PROPOSAL (supabase/proposals, not a migration),
-// applied on the real schema in PGlite on top of every migration and of the
-// live head. The same write attempts run for the direction (role 'admin') and
+// The Direction read-only migration (20261010100000, adopted from
+// supabase/proposals in the release candidate), applied on the real schema in
+// PGlite on top of every earlier migration and of the live head. The same write attempts run for the direction (role 'admin') and
 // for the assessment's teacher, each inside a transaction that is rolled
 // back, so every attempt starts from the same data:
 //   - without the proposal the admin role writes official data and can
@@ -18,9 +18,12 @@ import path from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { createMigratedDatabase, seedSchoolFixture } from "./helpers/pg";
 
-const PROPOSAL = path.join(__dirname, "..", "supabase", "proposals", "20261010100000_direction_read_only_official_data.sql");
-const ROLLBACK = PROPOSAL.replace(/\.sql$/, ".down.sql");
+const NAME = "20261010100000_direction_read_only_official_data";
+const MIGRATION = path.join(__dirname, "..", "supabase", "migrations", NAME + ".sql");
+const ROLLBACK = path.join(__dirname, "..", "supabase", "rollback", NAME + ".down.sql");
 const LIVE_HEAD = "20261004090000_engine_signed_analyses.sql";
+// Every migration that precedes this one in the release candidate.
+const PREVIOUS = "20261010090000_teacher_lesson_declarations.sql";
 
 type Ids = Record<
   "school" | "year" | "classId" | "subject" | "teacher" | "director" | "colleague" | "student" | "student2" | "comp1" | "comp2" |
@@ -84,8 +87,8 @@ function administration(ids: Ids): Array<[string, string, unknown[]]> {
   ];
 }
 
-for (const upTo of [undefined, LIVE_HEAD])
-  describe(upTo ? "on the live head schema" : "on every migration", () => {
+for (const upTo of [PREVIOUS, LIVE_HEAD])
+  describe(upTo === LIVE_HEAD ? "on the live head schema" : "on every earlier migration", () => {
     let db: PGlite;
     const ids = {} as Ids;
     const one = async (sql: string, params: unknown[] = []) => (await db.query<{ id: string }>(sql, params)).rows[0].id;
@@ -148,9 +151,13 @@ for (const upTo of [undefined, LIVE_HEAD])
       }
     }
     let directorReadsBefore: Record<string, number>;
+    /** Whether the hypothesis-review RPC still lets a school admin decide. */
+    const reviewAllowsAdmin = async () =>
+      /is_school_admin/.test((await db.query<{ src: string }>(
+        "select prosrc as src from pg_proc where proname = 'focus_review_pedagogical_recommendation'")).rows[0].src);
 
     before(async () => {
-      db = await createMigratedDatabase(upTo ? { upTo } : {});
+      db = await createMigratedDatabase({ upTo });
       const school = await seedSchoolFixture(db);
       Object.assign(ids, { school: school.school, year: school.year, classId: school.classId, subject: school.subject, teacher: school.teacher });
       [ids.student, ids.student2] = school.students;
@@ -198,27 +205,31 @@ for (const upTo of [undefined, LIVE_HEAD])
       await db.close();
     });
 
-    test("without the proposal, the admin role writes official data and can promote itself", async () => {
+    test("without the migration, the admin role writes official data and can promote itself", async () => {
       const official = await outcomes(ids.director, officialWrites(ids));
       for (const name of ["update assessment", "delete assessment", "update result", "delete result", "update level", "delete level", "update answer", "update correction", "delete question"])
         assert.equal(official[name], true, `admin cannot "${name}" today: the baseline changed`);
       assert.deepEqual(await outcomes(ids.director, selfEscalation(ids)), all(selfEscalation(ids), true));
+      assert.equal(await reviewAllowsAdmin(), true, "before the migration the school admin may review hypotheses");
       directorReadsBefore = await reads(ids.director, ids.schoolB);
       assert.ok(Object.entries(directorReadsBefore).every(([table, n]) => table === "foreign_rows" || n > 0), JSON.stringify(directorReadsBefore));
     });
 
-    test("with the proposal, the direction writes no official data and cannot promote itself", async () => {
-      await db.exec(readFileSync(PROPOSAL, "utf8"));
+    test("with the migration, the direction writes no official data and cannot promote itself", async () => {
+      await db.exec(readFileSync(MIGRATION, "utf8"));
       assert.equal(await restrictivePolicies(), restrictiveBefore + 26);
       assert.deepEqual(await outcomes(ids.director, officialWrites(ids)), all(officialWrites(ids), false));
       assert.deepEqual(await outcomes(ids.director, selfEscalation(ids)), all(selfEscalation(ids), false));
       // Not by taking over a colleague's assignment either (no update path).
       assert.equal(await took(ids.director, "update public.teacher_assignments set teacher_id = $1 where teacher_id = $2 returning 1", [ids.teacher]), false);
+      // The review RPC no longer lets the school admin decide (product change:
+      // FOCUS_PRODUCT.md still says "or the school admin" — owner's call).
+      assert.equal(await reviewAllowsAdmin(), false);
       // Reading is unchanged: the direction sees exactly what it saw before.
       assert.deepEqual(await reads(ids.director, ids.schoolB), directorReadsBefore);
     });
 
-    test("with the proposal, the assessment's teacher keeps every write and the direction administers other accounts", async () => {
+    test("with the migration, the assessment's teacher keeps every write and the direction administers other accounts", async () => {
       assert.deepEqual(await outcomes(ids.teacher, officialWrites(ids)), all(officialWrites(ids), true));
       assert.deepEqual(await outcomes(ids.director, administration(ids)), all(administration(ids), true));
       // A student gains nothing: no official data, no membership, no assignment.
@@ -227,7 +238,7 @@ for (const upTo of [undefined, LIVE_HEAD])
       assert.deepEqual(await outcomes(ids.student, administration(ids)), all(administration(ids), false));
     });
 
-    test("with the proposal, school A's direction never reads or writes school B, and B never A", async () => {
+    test("with the migration, school A's direction never reads or writes school B, and B never A", async () => {
       assert.equal((await reads(ids.director, ids.schoolB)).foreign_rows, 0);
       assert.deepEqual(await outcomes(ids.director, intoOtherSchool(ids)), all(intoOtherSchool(ids), false));
       const readsB = await reads(ids.directorB, ids.school);
@@ -241,5 +252,6 @@ for (const upTo of [undefined, LIVE_HEAD])
       await db.exec(readFileSync(ROLLBACK, "utf8"));
       assert.equal(await restrictivePolicies(), restrictiveBefore);
       assert.equal(await took(ids.director, "update public.assessment_results set score = 20 where id = $2 returning 1", [ids.result]), true);
+      assert.equal(await reviewAllowsAdmin(), true, "the rollback restores the admin's review right");
     });
   });

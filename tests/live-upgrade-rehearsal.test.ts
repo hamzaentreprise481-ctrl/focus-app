@@ -1,4 +1,4 @@
-// Rehearsal of the three pending migrations on a replica of the live project
+// Rehearsal of the pending migrations (six since the release candidate) on a replica of the live project
 // as measured on 9 October 2026 (the free plan offers no Supabase branch).
 //
 // 1. The repository migrations up to the live head (20261004090000) rebuild
@@ -6,10 +6,10 @@
 //    scripts/schema-fingerprint-total.sql printed on wznqeofsvbutbvbyxfab.
 // 2. On that replica, with data written by the OLD functions (assessment,
 //    questions, typed copies, an analysis signed by the old server, a teacher
-//    decision), 20261007090000 → 20261007130000 → 20261009120000 keep every
+//    decision), 20261007090000 → … → 20261011100000 (see PENDING) keep every
 //    existing row (supabase/staging/data-checksums.sql, the script to run on
 //    live before and after), give existing rows the right defaults, and the
-//    three rollbacks return to the exact live schema with the same data.
+//    rollbacks, in reverse order, return to the exact live schema with the same data.
 // 3. After the upgrade, the teacher still reads everything under RLS; an
 //    analysis signed by the server still in production (no per-question
 //    outcomes) is still recorded; the new server's strict envelope too.
@@ -30,6 +30,10 @@ const PENDING = [
   "20261007090000_active_teacher_membership",
   "20261007130000_scan_import_storage",
   "20261009120000_transcription_provenance_question_outcomes",
+  // Release candidate (teacher lessons, Direction read-only, lesson correction).
+  "20261010090000_teacher_lesson_declarations",
+  "20261010100000_direction_read_only_official_data",
+  "20261011100000_update_declared_lesson",
 ];
 // Measured on the live project on 2026-10-09 with scripts/schema-fingerprint-total.sql.
 const LIVE_SCHEMA = { n: 191, total: "f2efd71a41dbcfe224d29d81a8f5c352" };

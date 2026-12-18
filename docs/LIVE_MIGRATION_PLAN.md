@@ -4,6 +4,22 @@
 (`wznqeofsvbutbvbyxfab`) est le seul projet FOCUS de l’organisation : la
 Preview **et** la production Vercel l’utilisent. Le propriétaire décide.
 
+> **18 décembre 2026, branche candidate APEX.** Il y a désormais **six**
+> migrations en attente, pas trois. Aux trois ci-dessous s’ajoutent
+> `20261010090000_teacher_lesson_declarations`,
+> `20261010100000_direction_read_only_official_data` et
+> `20261011100000_update_declared_lesson`. Leurs retours arrière sont dans
+> `supabase/rollback/`. Celui de `20261010100000` rétablit aussi le droit de
+> l’admin de décider des hypothèses, que cette migration retire.
+>
+> `tests/live-upgrade-rehearsal.test.ts` rejoue les six migrations sur la
+> réplique du live (aucune ligne perdue), puis les six retours arrière (schéma
+> live exact). `supabase/staging/verify.sql` attend la version
+> `20261011100000`. Les commandes de la section 3 restent valables :
+> `db push --dry-run` doit lister six migrations, et
+> `migration list` doit finir par `20261011100000`. Le reste de ce document
+> date du 9 octobre et n’a pas été revérifié sur le live.
+
 ## 1. État mesuré (lecture seule)
 
 | Point | Mesure |
