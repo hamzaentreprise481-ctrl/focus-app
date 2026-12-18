@@ -32,7 +32,7 @@ export default function DiscoverPage() {
             <article><Users /><h3>Suivi individuel</h3><p>Chaque élève conserve un historique de ses observations confirmées au fil des évaluations.</p></article>
             <article><Layers3 /><h3>Vision de classe</h3><p>Les tendances communes aident à repérer les notions qui méritent une reprise collective.</p></article>
             <article><ShieldCheck /><h3>Contrôle enseignant</h3><p>Une proposition n’est pas transformée en vérité : le professeur confirme, écarte ou demande davantage de preuves.</p></article>
-            <article><GraduationCap /><h3>Écosystème séparé</h3><p>FOCUS Teacher est l’espace actuel. Les futurs espaces Student et Parent resteront distincts.</p></article>
+            <article><GraduationCap /><h3>Trois espaces</h3><p>Enseignant, Élève et Direction font partie du même produit, chacun avec sa connexion. L’espace Parent reste un projet séparé, hors de FOCUS.</p></article>
           </div>
         </div>
       </section>
@@ -46,8 +46,8 @@ export default function DiscoverPage() {
               <p>FOCUS vise les équipes qui veulent mieux exploiter les copies et les évaluations sans remplacer leur ENT ou leur logiciel de vie scolaire.</p>
             </div>
             <div className={styles.callout}>
-              <strong>Version actuelle</strong>
-              <p>Le parcours prioritaire concerne FOCUS Teacher et les mathématiques. Les autres matières et espaces seront étendus après validation du pilote.</p>
+              <strong>Périmètre actuel</strong>
+              <p>Les espaces Enseignant, Élève et Direction sont dans FOCUS. L’analyse des copies concerne les mathématiques. Les autres matières seront ajoutées après validation du modèle pédagogique. FOCUS ne promet pas de diagnostic automatique, de prédiction de décrochage ni de gain non mesuré.</p>
               <Link href="/confiance">Voir ce qui est déjà fiable et ce qui reste à valider <ArrowRight size={16} /></Link>
             </div>
           </div>
