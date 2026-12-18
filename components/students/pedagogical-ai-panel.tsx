@@ -20,6 +20,7 @@ import {
   CONFIDENCE_LABEL,
   RECOMMENDATION_STATUS_LABEL,
 } from "@/components/students/pedagogy-labels";
+import { StudentNextSteps } from "@/components/students/student-next-steps";
 
 export function RecommendationCard({
   recommendation,
@@ -408,6 +409,8 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
             </p>
           )}
 
+          <StudentNextSteps snapshot={snapshot} studentId={studentId} />
+
           {snapshot.notions.length > 0 && (
             <div id="notions-suivies" className="scroll-mt-6">
               <h3 className="text-sm font-semibold text-ink">
@@ -474,7 +477,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
           )}
 
           {pending.length > 0 && (
-            <div>
+            <div id="hypotheses-a-examiner" className="scroll-mt-6">
               <h3 className="text-sm font-semibold text-ink">
                 À examiner ({pending.length})
               </h3>
