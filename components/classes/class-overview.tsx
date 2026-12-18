@@ -138,7 +138,8 @@ export function ClassStudentGroups({ overview }: { overview: ClassOverview }) {
               {list.length > 5 && (
                 <Button
                   variant="ghost"
-                  className="mt-2"
+                  size="sm"
+                  className="-ml-3 mt-1"
                   aria-expanded={isExpanded}
                   aria-controls={`class-group-${key}`}
                   onClick={() =>

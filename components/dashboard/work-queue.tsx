@@ -231,7 +231,7 @@ export function WorkQueue({
               icon={UserCheck}
               iconClassName="text-hypothesis"
               title="Hypothèses IA à examiner"
-              hint="Confirmez ou écartez chaque hypothèse ; rien n’entre dans le suivi sans votre décision."
+              hint="Confirmez ou écartez chaque hypothèse ; rien n’entre dans le suivi sans votre décision."
               total={reviews.length}
             >
               {reviews.map((item) => (

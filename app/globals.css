@@ -350,15 +350,19 @@ select {
     max-height: min(65dvh, 680px);
     overflow: auto;
     overscroll-behavior: contain;
+    /* Edge shadows are linear (a radial one only shows near the vertical
+       middle of a tall region) and 2.5rem wide: Chrome paints the right one
+       partly under a classic vertical scrollbar (about 15px). The covers are
+       opaque over 2rem, enough to hide what remains at either end. */
     background:
-      linear-gradient(to right, var(--color-surface) 35%, rgb(255 255 255 / 0))
-        left / 2.5rem 100% no-repeat local,
-      linear-gradient(to left, var(--color-surface) 35%, rgb(255 255 255 / 0))
-        right / 2.5rem 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgb(18 23 34 / 0.18), transparent)
-        left / 0.875rem 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgb(18 23 34 / 0.18), transparent)
-        right / 0.875rem 100% no-repeat scroll,
+      linear-gradient(to right, var(--color-surface) 50%, rgb(255 255 255 / 0))
+        left / 4rem 100% no-repeat local,
+      linear-gradient(to left, var(--color-surface) 50%, rgb(255 255 255 / 0))
+        right / 4rem 100% no-repeat local,
+      linear-gradient(to right, rgb(18 23 34 / 0.16), rgb(18 23 34 / 0))
+        left / 2.5rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(18 23 34 / 0.16), rgb(18 23 34 / 0))
+        right / 2.5rem 100% no-repeat scroll,
       var(--color-surface);
   }
   .table-scroll thead {

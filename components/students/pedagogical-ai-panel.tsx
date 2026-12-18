@@ -51,8 +51,8 @@ const OBSERVATION_STYLE: Record<
   },
   dismissed: {
     label: "hypothèse écartée",
-    dot: "border border-muted bg-transparent",
-    chip: "border-border bg-surface text-muted",
+    dot: "border border-dashed border-muted bg-transparent",
+    chip: "border-dashed border-border-strong bg-surface text-muted",
   },
   no_error: {
     label: "sans erreur observée",
@@ -61,10 +61,17 @@ const OBSERVATION_STYLE: Record<
   },
 };
 
+const LEGEND_STATES: ObservationState[] = [
+  "confirmed",
+  "pending",
+  "dismissed",
+  "no_error",
+];
+
 function NotionLegend() {
   return (
     <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-      {(["confirmed", "pending", "no_error"] as const).map((state) => (
+      {LEGEND_STATES.map((state) => (
         <span key={state} className="inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"
@@ -502,7 +509,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
                 {snapshot.notions.map((notion) => (
                   <li
                     key={notion.code}
-                    className="grid gap-2 px-4 py-3 text-sm md:grid-cols-[minmax(0,14rem)_1fr] md:gap-4"
+                    className="grid gap-2 px-4 py-3 text-sm lg:grid-cols-[minmax(0,14rem)_1fr] lg:gap-4"
                   >
                     <p className="font-medium text-ink">{notion.title}</p>
                     <ol className="flex flex-wrap gap-1.5">
@@ -514,7 +521,7 @@ export function PedagogicalAiPanel({ studentId }: { studentId: string }) {
                           >
                             <Link
                               title={observation.assessmentTitle}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:border-border-strong hover:bg-paper ${OBSERVATION_STYLE[state].chip}`}
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs hover:border-border-strong hover:bg-paper ${OBSERVATION_STYLE[state].chip}`}
                               href={`/app/evaluations/${observation.assessmentId}?eleve=${studentId}#copies`}
                             >
                               <span

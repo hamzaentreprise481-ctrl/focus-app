@@ -268,22 +268,22 @@ export function StudentRoster({
         <table className="w-full min-w-[780px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr className="border-b border-border text-xs uppercase text-ink-soft">
-              <th scope="col" className="px-5 py-3 font-medium">
+              <th scope="col" className="px-4 py-3 font-medium">
                 Nom
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Évolution
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 font-medium">
                 {activeSkill ? activeSkill.name : "Point à travailler"}
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Fiabilité du signal
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Dernière note ou absence
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 font-medium">
                 Statut
               </th>
             </tr>
@@ -304,7 +304,7 @@ export function StudentRoster({
                   key={a.studentId}
                   className="border-b border-border last:border-0 hover:bg-paper"
                 >
-                  <th scope="row" className="px-5 py-2.5 text-left font-normal">
+                  <th scope="row" className="px-4 py-2.5 text-left font-normal">
                     <Link
                       href={studentPath(a.studentId, a.classId)}
                       className="flex items-center gap-3"
@@ -312,15 +312,15 @@ export function StudentRoster({
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper text-xs font-semibold text-ink-soft">
                         {initials(a.name)}
                       </span>
-                      <span className="font-medium text-brand hover:underline">
+                      <span className="whitespace-nowrap font-medium text-brand hover:underline">
                         {a.name}
                       </span>
                     </Link>
                   </th>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-3 py-2.5 tabular-nums">
                     <EvolutionCell evolution={a.evolution} />
                   </td>
-                  <td className="px-4 py-2.5 text-ink-soft">
+                  <td className="px-3 py-2.5 text-ink-soft">
                     <span className="font-medium text-ink">
                       {activeSkill
                         ? observedLevel
@@ -334,7 +334,7 @@ export function StudentRoster({
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-ink-soft">
+                  <td className="px-3 py-2.5 text-xs text-ink-soft">
                     {displayedSkill && displayedSkill.testedCount > 0 ? (
                       <>
                         {CONFIDENCE_LABEL[displayedSkill.confidence]}
@@ -351,14 +351,14 @@ export function StudentRoster({
                       "Données insuffisantes"
                     )}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums text-ink-soft">
+                  <td className="px-3 py-2.5 tabular-nums text-ink-soft">
                     {last?.absent
                       ? "Absence"
                       : last?.score != null
                         ? `${formatScore(last.score)} / 20`
                         : "—"}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-2.5">
                     {a.pattern === "donnees_insuffisantes" ? (
                       <span className="text-xs text-ink-soft">
                         Recul insuffisant

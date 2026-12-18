@@ -383,7 +383,7 @@ export function AssessmentDefinitionEditor({
                 </div>
                 {/* Rubric and points share one row; the notions take the
                     full width below, so no column is left with a hole. */}
-                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
                   <div>
                     <Label htmlFor={`rubric-${question.id}`}>
                       Barème ou critères (facultatif)
