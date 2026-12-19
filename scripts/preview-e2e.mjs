@@ -98,9 +98,11 @@ try {
   const reading = await step("import-photo-real-reader", async () => {
     await page.getByRole("heading", { name: "Importer des copies (scan ou photos)" }).waitFor();
     await page.getByLabel("PDF ou photos des copies").setInputFiles(photo);
+    // Nothing is sent until the teacher confirms the local selection.
+    await page.getByRole("button", { name: "Envoyer et lire les copies" }).click();
     // The reader may take minutes; an error message ends the wait at once.
     const review = page.getByText("Vérifications nécessaires");
-    const failure = page.getByText(/crédit du fournisseur|erreur de configuration|injoignable|saturé|dépassé le délai|n’a pas abouti|inexploitable|stockage temporaire|n’est pas configuré|n’ont pas pu être préparées|Aucune copie d’élève/);
+    const failure = page.getByText(/crédit du fournisseur|erreur de configuration|injoignable|saturé|dépassé le délai|n’a pas abouti|inexploitable|stockage temporaire|n’est pas configuré|n’ont pas pu être préparées|Aucune copie d’élève|appels à l’IA par heure atteinte/);
     await Promise.race([review.waitFor({ timeout: 290_000 }), failure.first().waitFor({ timeout: 290_000 }).then(async () => { throw new Error(await failure.first().textContent()); })]);
     await shot("1-review");
     const legibility = [];
@@ -124,7 +126,7 @@ try {
     await page.getByRole("list", { name: "Élèves de la classe" }).getByRole("button", { name: new RegExp(`^${studentName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
     await page.getByRole("button", { name: "Analyser cette copie" }).click();
     const outcome = page.getByTestId("outcome-1");
-    const failure = page.getByText(/crédit du fournisseur|erreur de configuration|injoignable|saturé|pas répondu à temps|n’a pas abouti|inexploitable/);
+    const failure = page.getByText(/crédit du fournisseur|erreur de configuration|injoignable|saturé|pas répondu à temps|n’a pas abouti|inexploitable|appels à l’IA par heure atteinte/);
     await Promise.race([outcome.waitFor({ timeout: 120_000 }), failure.first().waitFor({ timeout: 120_000 }).then(async () => { throw new Error(await failure.first().textContent()); })]);
     await shot("2-analysis");
     const outcomes = [];
