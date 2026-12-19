@@ -58,7 +58,7 @@ test("the summary counts each outcome and never calls 'no error' mastery", () =>
   assert.deepEqual(summary, { analysed: 4, errorsFound: 2, noErrorObserved: 1, insufficientEvidence: 1, failed: 1, hypotheses: 3 });
   assert.equal(
     batchSummaryText(summary),
-    "4 copies analysées : 2 copies avec erreur(s) observée(s) (3 hypothèses à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise ; 1 copie : preuves insuffisantes ; 1 échec, à relancer.",
+    "4 copies analysées : 2 copies avec au moins une erreur observée (3 hypothèses à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise ; 1 copie : preuves insuffisantes ; 1 échec, à relancer.",
   );
   assert.equal(batchSummaryText(summarizeBatch([])), "Aucune copie n’attendait d’analyse.");
 });

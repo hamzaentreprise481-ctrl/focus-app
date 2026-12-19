@@ -128,7 +128,7 @@ test("a teacher creates an assessment, enters the subject and copies, analyses t
   await summary.waitFor({ timeout: 60_000 });
   assert.equal(
     await summary.textContent(),
-    "2 copies analysées : 1 copie avec erreur(s) observée(s) (1 hypothèse à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise.",
+    "2 copies analysées : 1 copie avec au moins une erreur observée (1 hypothèse à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise.",
   );
   assert.equal(stack.model.calls.length, 2, "one model call per copy");
   // The model sees only what the evidence version covers (Codex review on
@@ -152,6 +152,8 @@ test("a teacher creates an assessment, enters the subject and copies, analyses t
   const card = review.getByRole("article");
   assert.match((await card.textContent()) ?? "", /« 2x \+ 3 »/);
   assert.match((await card.textContent()) ?? "", /Développement par distributivité/);
+  // The note stays folded until the teacher asks for it.
+  await card.getByRole("button", { name: "Ajouter une note" }).click();
   await card.getByLabel(/Note \(facultatif\)/).fill("Revu en classe le 2 octobre.");
   await card.getByRole("button", { name: "Confirmer l’observation" }).click();
   await review.getByText("Observation confirmée : elle entre dans le suivi de l’élève.").waitFor();

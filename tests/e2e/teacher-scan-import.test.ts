@@ -313,7 +313,7 @@ test("a clean photo is imported automatically but stays an unverified reading un
   await openCopy(page, "Lucas Bernard");
   assert.match((await page.getByTestId("provenance-2").textContent()) ?? "", /Lu sur la copie · Lisible · lecture non vérifiée/);
   await page.getByRole("button", { name: "Analyser cette copie" }).click();
-  await page.getByText(/1 hypothèse\(s\) fondée\(s\) sur des extraits de la copie/).waitFor({ timeout: 60_000 });
+  await page.getByText(/1 hypothèse fondée sur des extraits de la copie/).waitFor({ timeout: 60_000 });
   assert.match((await page.getByTestId("outcome-2").textContent()) ?? "", /Erreur observée \(hypothèse à examiner\) · extrait « x² \+ 25 »/);
   assert.match((await page.getByTestId("outcome-5").textContent()) ?? "", /Erreur observée/);
   const lucas = stack.ids.studentIds.get("lucas-bernard")!;
@@ -334,7 +334,7 @@ test("a clean photo is imported automatically but stays an unverified reading un
   assert.match((await page.getByTestId("provenance-2").textContent()) ?? "", /vérifié par vous/);
   assert.equal((await confidence()).length, 0, "the previous hypothesis is superseded");
   await page.getByRole("button", { name: "Analyser cette copie" }).click();
-  await page.getByText(/1 hypothèse\(s\) fondée\(s\) sur des extraits de la copie/).waitFor({ timeout: 60_000 });
+  await page.getByText(/1 hypothèse fondée sur des extraits de la copie/).waitFor({ timeout: 60_000 });
   assert.equal((await confidence())[0].confidence, "moderee");
   await shot(page, "scan-3-clean");
   assert.deepEqual(errors, []);

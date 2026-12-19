@@ -14,6 +14,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { SectionLoading, Feedback } from "@/components/ui/feedback";
+import { plural } from "@/lib/utils";
 
 const textarea =
   "mt-1 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft";
@@ -183,7 +184,7 @@ export function AssessmentDefinitionEditor({
         tone: "ok",
         text: !result.changed
           ? "Aucune modification à enregistrer."
-          : `Sujet et corrigé enregistrés.${result.deletedAnswers ? ` ${result.deletedAnswers} réponse(s) d’élèves supprimée(s) avec leurs questions.` : ""}${result.supersededAnalyses ? ` ${result.supersededAnalyses} analyse(s) antérieure(s) remplacée(s) : relancez l’analyse des copies concernées.` : ""}`,
+          : `Sujet et corrigé enregistrés.${result.deletedAnswers ? ` ${plural(result.deletedAnswers, "réponse d’élève supprimée", "réponses d’élèves supprimées")} avec leurs questions.` : ""}${result.supersededAnalyses ? ` ${plural(result.supersededAnalyses, "analyse antérieure remplacée", "analyses antérieures remplacées")} : relancez l’analyse des copies concernées.` : ""}`,
       });
       if (result.changed) onSaved?.();
     } catch {
@@ -218,16 +219,10 @@ export function AssessmentDefinitionEditor({
 
   const readOnly = !view.editable;
   return (
-    <section
-      aria-labelledby="definition-title"
-      className="rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
-    >
+    <section aria-labelledby="definition-title" className="panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2
-            id="definition-title"
-            className="text-[17px] font-semibold text-ink"
-          >
+          <h2 id="definition-title" className="text-lg font-semibold text-ink">
             Sujet, questions et corrigé
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
@@ -239,27 +234,31 @@ export function AssessmentDefinitionEditor({
         {!readOnly && (
           <span
             role="status"
-            className={`text-xs font-medium ${dirty ? "text-watch" : "text-ink-soft"}`}
+            className={`text-xs font-medium ${dirty ? "text-ink" : "text-ink-soft"}`}
           >
             {busy
               ? "Enregistrement…"
               : dirty
                 ? "Modifications non enregistrées"
                 : draft.questions.length
-                  ? `${draft.questions.length} question(s) enregistrée(s)`
+                  ? plural(
+                      draft.questions.length,
+                      "question enregistrée",
+                      "questions enregistrées",
+                    )
                   : "Sujet à compléter"}
           </span>
         )}
       </div>
       {readOnly && (
-        <p className="mt-3 rounded-lg bg-paper p-3 text-sm text-ink-soft">
+        <p className="mt-3 rounded-md bg-paper p-3 text-sm text-ink-soft">
           Cette évaluation a été créée par un autre professeur : vous pouvez la
           consulter mais pas la modifier.
         </p>
       )}
 
       <fieldset disabled={busy}>
-        <details className="mt-5 rounded-[var(--radius-sm)] border border-border p-3">
+        <details className="mt-5 rounded-md border border-border px-4 py-3">
           <summary className="cursor-pointer text-sm font-medium">
             Contexte et consignes générales{" "}
             <span className="font-normal text-ink-soft">(facultatif)</span>
@@ -309,11 +308,11 @@ export function AssessmentDefinitionEditor({
                 className="rounded-[var(--radius-md)] border border-border bg-paper p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-ink">
+                  <h3 className="text-[15px] font-semibold text-ink">
                     Question {index + 1}
                     {answers > 0 && (
                       <span className="ml-2 font-normal text-ink-soft">
-                        · {answers} copie(s) saisie(s)
+                        · {plural(answers, "copie saisie", "copies saisies")}
                       </span>
                     )}
                   </h3>
@@ -381,6 +380,10 @@ export function AssessmentDefinitionEditor({
                       }
                     />
                   </div>
+                </div>
+                {/* Rubric and points share one row; the notions take the
+                    full width below, so no column is left with a hole. */}
+                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
                   <div>
                     <Label htmlFor={`rubric-${question.id}`}>
                       Barème ou critères (facultatif)
@@ -397,100 +400,98 @@ export function AssessmentDefinitionEditor({
                       }
                     />
                   </div>
-                  <div className="space-y-3">
-                    <div>
-                      <Label htmlFor={`max-${question.id}`}>
-                        Points maximum (facultatif)
-                      </Label>
-                      <Input
-                        id={`max-${question.id}`}
-                        inputMode="decimal"
-                        className="max-w-[140px]"
-                        value={question.maxPoints}
-                        disabled={readOnly}
-                        onChange={(event) =>
-                          update(index, { maxPoints: event.target.value })
-                        }
-                      />
-                    </div>
-                    {view.notions.length > 0 && (
-                      <div>
-                        <Label htmlFor={`notions-${question.id}`}>
-                          Notions évaluées (recommandé)
-                        </Label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {question.nodeCodes.map((code) => (
-                            <span
-                              key={code}
-                              className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs text-brand-ink"
-                            >
-                              {notionTitle.get(code) ?? code}
-                              {!readOnly && (
-                                <button
-                                  type="button"
-                                  className="ml-0.5 rounded-full px-1 hover:bg-surface"
-                                  aria-label={`Retirer ${notionTitle.get(code) ?? code}`}
-                                  onClick={() =>
-                                    update(index, {
-                                      nodeCodes: question.nodeCodes.filter(
-                                        (item) => item !== code,
-                                      ),
-                                    })
-                                  }
-                                >
-                                  ×
-                                </button>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                        {!readOnly && question.nodeCodes.length < 6 && (
-                          <select
-                            id={`notions-${question.id}`}
-                            className="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 text-sm"
-                            value=""
-                            onChange={(event) =>
-                              event.target.value &&
-                              update(index, {
-                                nodeCodes: [
-                                  ...new Set([
-                                    ...question.nodeCodes,
-                                    event.target.value,
-                                  ]),
-                                ].sort(),
-                              })
-                            }
-                          >
-                            <option value="">
-                              Ajouter une notion du programme…
-                            </option>
-                            {notionGroups.map(([group, notions]) => (
-                              <optgroup key={group} label={group}>
-                                {notions
-                                  .filter(
-                                    (notion) =>
-                                      !question.nodeCodes.includes(notion.code),
-                                  )
-                                  .map((notion) => (
-                                    <option
-                                      key={notion.code}
-                                      value={notion.code}
-                                    >
-                                      {notion.title}
-                                    </option>
-                                  ))}
-                              </optgroup>
-                            ))}
-                          </select>
-                        )}
-                        <p className="mt-1 text-xs text-muted">
-                          Une erreur ne pourra être rattachée qu’à ces notions,
-                          à leurs sous-notions ou à leurs prérequis.
-                        </p>
-                      </div>
-                    )}
+                  <div>
+                    <Label htmlFor={`max-${question.id}`}>
+                      Points maximum (facultatif)
+                    </Label>
+                    <Input
+                      id={`max-${question.id}`}
+                      inputMode="decimal"
+                      className="mt-1"
+                      value={question.maxPoints}
+                      disabled={readOnly}
+                      onChange={(event) =>
+                        update(index, { maxPoints: event.target.value })
+                      }
+                    />
                   </div>
                 </div>
+                {view.notions.length > 0 && (
+                  <div className="mt-3">
+                    <Label htmlFor={`notions-${question.id}`}>
+                      Notions évaluées (recommandé)
+                    </Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {question.nodeCodes.map((code) => (
+                        <span
+                          key={code}
+                          className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs text-brand-ink"
+                        >
+                          {notionTitle.get(code) ?? code}
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              className="ml-0.5 rounded-full px-1 hover:bg-surface"
+                              aria-label={`Retirer ${notionTitle.get(code) ?? code}`}
+                              onClick={() =>
+                                update(index, {
+                                  nodeCodes: question.nodeCodes.filter(
+                                    (item) => item !== code,
+                                  ),
+                                })
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                    {!readOnly && question.nodeCodes.length < 6 && (
+                      <select
+                        id={`notions-${question.id}`}
+                        className="mt-2 h-10 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3 text-sm"
+                        value=""
+                        onChange={(event) =>
+                          event.target.value &&
+                          update(index, {
+                            nodeCodes: [
+                              ...new Set([
+                                ...question.nodeCodes,
+                                event.target.value,
+                              ]),
+                            ].sort(),
+                          })
+                        }
+                      >
+                        <option value="">
+                          Ajouter une notion du programme…
+                        </option>
+                        {notionGroups.map(([group, notions]) => (
+                          <optgroup key={group} label={group}>
+                            {notions
+                              .filter(
+                                (notion) =>
+                                  !question.nodeCodes.includes(notion.code),
+                              )
+                              .map((notion) => (
+                                <option
+                                  key={notion.code}
+                                  value={notion.code}
+                                >
+                                  {notion.title}
+                                </option>
+                              ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    )}
+                    <p className="mt-1 text-xs text-muted">
+                      Une erreur ne pourra être rattachée qu’à ces notions,
+                      à leurs sous-notions ou à leurs prérequis.
+                    </p>
+                  </div>
+                )}
                 {answers > 0 && !readOnly && (
                   <p className="mt-3 text-xs text-ink-soft">
                     Modifier cette question remplacera les analyses déjà faites
@@ -504,7 +505,7 @@ export function AssessmentDefinitionEditor({
       </fieldset>
 
       {draft.questions.length === 0 && (
-        <div className="mt-4 rounded-[var(--radius-sm)] bg-paper p-4">
+        <div className="mt-4 rounded-md bg-paper p-4">
           <p className="text-sm font-medium">Commencez par une question</p>
           <p className="mt-1 text-sm text-ink-soft">
             Ajoutez son énoncé, le corrigé attendu et les notions évaluées. Vous
@@ -543,15 +544,16 @@ export function AssessmentDefinitionEditor({
         <div
           role="alertdialog"
           aria-labelledby="deletion-title"
-          className="mt-4 rounded-lg border border-watch bg-watch-soft p-4 text-sm text-watch"
+          className="mt-4 rounded-md border border-attention/40 bg-attention-soft p-4 text-sm text-ink"
         >
           <p id="deletion-title" className="font-medium">
-            {pendingDeletion} réponse(s) d’élèves seront définitivement
-            supprimées avec les questions retirées.
+            {pendingDeletion > 1
+              ? `${pendingDeletion} réponses d’élèves seront définitivement supprimées avec les questions retirées.`
+              : `${pendingDeletion} réponse d’élève sera définitivement supprimée avec les questions retirées.`}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
-              variant="secondary"
+              variant="danger-solid"
               disabled={busy}
               onClick={() => void save(true)}
             >

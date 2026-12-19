@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { analyzeEvaluation } from "@/lib/analysis";
 import { useSchoolData } from "@/lib/school-data-context";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { AssessmentEvidenceWorkspace } from "@/components/evaluations/assessment
 import { DeleteEvaluationButton } from "@/components/evaluations/delete-evaluation-button";
 import { DistributionChart } from "@/components/evaluations/distribution-chart";
 import { ExportPdfButton } from "@/components/reports/export-pdf-button";
-import { formatDate, formatScore, studentPath } from "@/lib/utils";
+import { formatDate, formatScore, plural, studentPath } from "@/lib/utils";
 
 export default function EvaluationDetailPage({
   initialStudentId,
@@ -69,13 +70,23 @@ export default function EvaluationDetailPage({
       />
       <details
         id="resultats"
-        className="insights-disclosure scroll-mt-6 rounded-[var(--radius-lg)] border border-border bg-surface p-5"
+        className="insights-disclosure panel scroll-mt-6"
       >
-        <summary className="cursor-pointer font-semibold">
-          Notes et compétences saisies{" "}
-          <span className="ml-2 text-sm font-normal text-ink-soft">
-            {analysis.recordedCount} / {classStudents.length} élèves renseignés
+        <summary className="flex cursor-pointer items-center justify-between gap-4 rounded-md">
+          <span>
+            <span className="block text-lg font-semibold">
+              Notes et compétences saisies
+            </span>
+            <span className="mt-1 block text-sm text-ink-soft">
+              {analysis.recordedCount} sur{" "}
+              {plural(
+                classStudents.length,
+                "élève renseigné",
+                "élèves renseignés",
+              )}
+            </span>
           </span>
+          <ChevronDown size={20} aria-hidden="true" className="shrink-0" />
         </summary>
         <div className="mt-5 space-y-6">
           <p className="text-sm text-ink-soft">
@@ -120,15 +131,15 @@ export default function EvaluationDetailPage({
           {analysis.average !== null && (
             <div className="grid gap-6 lg:grid-cols-2">
               <section>
-                <h2 className="mb-4 text-base font-semibold">
+                <h3 className="mb-4 text-[15px] font-semibold">
                   Distribution des notes
-                </h2>
+                </h3>
                 <DistributionChart distribution={analysis.distribution} />
               </section>
               <section>
-                <h2 className="text-base font-semibold">
+                <h3 className="text-[15px] font-semibold">
                   Niveaux fragiles par compétence
-                </h2>
+                </h3>
                 <p className="mt-1 text-sm text-ink-soft">
                   Niveaux fragiles ou non maîtrisés parmi les élèves évalués sur
                   cette compétence.
@@ -143,7 +154,7 @@ export default function EvaluationDetailPage({
                       <span className="text-ink-soft">
                         {skill.weakPercent === null
                           ? "Données insuffisantes"
-                          : `${skill.weakPercent}% · ${skill.sampleSize} élèves documentés`}
+                          : `${skill.weakPercent}% · ${plural(skill.sampleSize, "élève documenté", "élèves documentés")}`}
                       </span>
                     </li>
                   ))}
@@ -153,9 +164,9 @@ export default function EvaluationDetailPage({
           )}
           {analysis.strugglingStudents.length > 0 && (
             <section>
-              <h2 className="text-base font-semibold">
+              <h3 className="text-[15px] font-semibold">
                 Résultats à regarder de plus près
-              </h2>
+              </h3>
               <p className="mt-1 text-sm text-ink-soft">
                 Indices issus des notes et des compétences saisies, à
                 contextualiser avec les copies.

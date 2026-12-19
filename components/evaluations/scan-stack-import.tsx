@@ -202,7 +202,7 @@ export function ScanStackImport({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <h2 id="scan-import-title" className="text-[17px] font-semibold text-ink">
+          <h2 id="scan-import-title" className="text-lg font-semibold text-ink">
             Importer des copies (scan ou photos)
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">

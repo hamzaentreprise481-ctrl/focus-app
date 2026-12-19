@@ -23,11 +23,7 @@ export function AppShell({
       </a>
       <Sidebar teacherName={teacherName} />
       <main id="main-content" className="teacher-main" tabIndex={-1}>
-        <div className="teacher-topline">
-          <span>Espace professeur</span>
-          <span>Données de l’établissement</span>
-        </div>
-        <div className="mx-auto w-full max-w-[1180px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
+        <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-8 sm:py-10 lg:px-10">
           {children}
         </div>
       </main>

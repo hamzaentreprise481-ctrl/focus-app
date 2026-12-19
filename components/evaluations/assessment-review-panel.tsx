@@ -135,7 +135,7 @@ export function AssessmentReviewPanel({
     return (
       <section
         id="hypotheses"
-        className="scroll-mt-6 rounded-[var(--radius-lg)] border border-border bg-surface p-5"
+        className="panel scroll-mt-6"
         role="alert"
       >
         <h2 className="mb-2 text-lg font-semibold">Hypothèses de l’analyse</h2>
@@ -188,9 +188,9 @@ export function AssessmentReviewPanel({
     <section
       id="hypotheses"
       aria-labelledby="hypotheses-title"
-      className="scroll-mt-6 rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
+      className="panel scroll-mt-6"
     >
-      <h2 id="hypotheses-title" className="text-[17px] font-semibold text-ink">
+      <h2 id="hypotheses-title" className="text-lg font-semibold text-ink">
         Hypothèses de l’analyse
       </h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-soft">
@@ -253,7 +253,7 @@ export function AssessmentReviewPanel({
                 {nameOf.get(studentId) ?? "Élève"}
                 <Link
                   href={studentPath(studentId, classId, "#suivi-pedagogique")}
-                  className="text-xs font-medium text-brand underline"
+                  className="text-xs font-medium text-brand hover:underline"
                 >
                   Suivi de l’élève
                 </Link>

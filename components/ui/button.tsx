@@ -2,7 +2,7 @@ import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-solid";
 type ButtonSize = "sm" | "md";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -15,6 +15,10 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
   secondary: "bg-surface text-ink border border-border-strong hover:bg-paper",
   ghost: "text-ink-soft hover:bg-paper hover:text-ink",
+  // Destructive actions only: red marks what cannot be undone, never a priority.
+  danger:
+    "bg-surface text-attention border border-attention/40 hover:bg-attention-soft",
+  "danger-solid": "bg-attention text-white hover:bg-[#962f2f]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

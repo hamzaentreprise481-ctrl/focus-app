@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { analyzeClass } from "@/lib/analysis";
-import { formatDate } from "@/lib/utils";
+import { formatDate, plural } from "@/lib/utils";
 import { useSchoolData } from "@/lib/school-data-context";
 import { DataLoadState } from "@/components/evaluations/data-load-state";
 import { ExportPdfButton } from "@/components/reports/export-pdf-button";
@@ -45,7 +45,7 @@ export default function ClassRosterPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <DataLoadState />
       <div>
         <Breadcrumbs
@@ -57,7 +57,7 @@ export default function ClassRosterPage() {
         />
         <PageHeader
           title={classInfo.name}
-          description={`${classInfo.subject}${classInfo.level ? ` · ${classInfo.level}` : ""} · ${classInfo.studentIds.length} élèves · ${evaluations.length} évaluations${latest ? ` · dernière le ${formatDate(latest.date)}` : ""}`}
+          description={`${classInfo.subject}${classInfo.level ? ` · ${classInfo.level}` : ""} · ${plural(classInfo.studentIds.length, "élève", "élèves")} · ${plural(evaluations.length, "évaluation", "évaluations")}${latest ? ` · dernière le ${formatDate(latest.date)}` : ""}`}
           actions={
             <>
               <ExportPdfButton target={{ kind: "class", id: slug }} />
@@ -76,12 +76,12 @@ export default function ClassRosterPage() {
         label="Dans cette classe"
         items={[
           { label: "Évaluations", href: "#evaluations" },
-          { label: "Points à consulter", href: "#attention-classe" },
+          { label: "Où porter son attention", href: "#attention-classe" },
           ...(teachesMath
             ? [{ label: "Pilotage pédagogique", href: "#pilotage" }]
             : []),
-          { label: "Élèves", href: "#eleves" },
-          { label: "Compétences", href: "#competences" },
+          { label: "Tous les élèves", href: "#eleves" },
+          { label: "Points à travailler", href: "#competences" },
         ]}
       />
       <div id="evaluations" className="scroll-mt-6">
@@ -109,15 +109,15 @@ export default function ClassRosterPage() {
       )}
       <section
         id="eleves"
-        className="scroll-mt-6"
+        className="panel scroll-mt-6"
         aria-labelledby="roster-title"
       >
-        <h2 id="roster-title" className="mb-4 text-lg font-semibold">
+        <h2 id="roster-title" className="mb-1 text-lg font-semibold">
           Tous les élèves
         </h2>
         <StudentRoster analyses={studentAnalyses} skills={dataset.skills} />
       </section>
-      <div id="competences" className="scroll-mt-6 border-t border-border pt-6">
+      <div id="competences" className="scroll-mt-6">
         <ClassSkillSignals overview={overview} dataset={dataset} />
       </div>
     </div>
