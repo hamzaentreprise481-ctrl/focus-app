@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { createAuthClient, requireStudent } from "@/lib/auth/server";
 import { todayInFrance } from "@/lib/school-calendar";
+import { enrollmentsForMembershipSchool } from "@/lib/student-identity";
 import {
   selectLatestCompetencyProgress,
   type StudentMasteryLevel,
@@ -106,10 +107,13 @@ export const loadStudentIdentity = cache(async (): Promise<StudentIdentity> => {
     last_name: string | null;
   } | null;
   const membership = membershipResponse.data as { school_id: string } | null;
-  const enrollments = (enrollmentResponse.data ?? []) as Array<{
-    class_id: string;
-    school_id: string;
-  }>;
+  const enrollments = enrollmentsForMembershipSchool(
+    (enrollmentResponse.data ?? []) as Array<{
+      class_id: string;
+      school_id: string;
+    }>,
+    membership?.school_id,
+  );
 
   const classIds = [...new Set(enrollments.map((row) => row.class_id))];
 
