@@ -36,7 +36,14 @@ export function selectLatestCompetencyProgress(
     if (!previous || isLaterObservation(item, previous)) latest.set(item.competencyId, item);
   }
   return [...latest.values()]
-    .map(({ assessmentId: _assessmentId, ...item }) => item)
+    .map((item) => ({
+      competencyId: item.competencyId,
+      name: item.name,
+      subject: item.subject,
+      level: item.level,
+      assessmentTitle: item.assessmentTitle,
+      assessmentDate: item.assessmentDate,
+    }))
     .sort(
       (a, b) =>
         b.assessmentDate.localeCompare(a.assessmentDate) ||
