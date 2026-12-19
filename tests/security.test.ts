@@ -125,6 +125,7 @@ test("every Student and Direction page checks its own role before rendering", ()
   for (const file of student) assert.match(readFileSync(file, "utf8"), /await requireStudent\(\)/, file);
   for (const file of director) assert.match(readFileSync(file, "utf8"), /await requireDirector\(\)/, file);
   assert.match(readFileSync("app/(director)/director/layout.tsx", "utf8"), /await requireDirector\(\)/);
+  assert.match(readFileSync("app/(student)/student/layout.tsx", "utf8"), /await requireStudent\(\)/);
 });
 
 test("Student, its assistant and Direction never write to the database", () => {
