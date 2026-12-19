@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ArrowRight, Eye, LockKeyhole, ShieldCheck, UserCheck } from "lucide-react";
 import styles from "../page.module.css";
 
+export const metadata = {
+  title: "Confiance · FOCUS",
+};
+
 export default function TrustPage() {
   return (
     <>
@@ -15,7 +19,7 @@ export default function TrustPage() {
 
       <section className={styles.section}>
         <div className={styles.container}>
-          <div className={styles.infoGrid}>
+          <div className={`${styles.infoGrid} ${styles.infoGridFour}`}>
             <article><Eye /><h3>Preuves visibles</h3><p>L’interprétation renvoie à la réponse concernée et à la notion travaillée. Le professeur peut vérifier la base de la proposition.</p></article>
             <article><UserCheck /><h3>Validation humaine</h3><p>Une difficulté proposée ne devient une observation confirmée qu’après décision du professeur.</p></article>
             <article><ShieldCheck /><h3>Incertitude explicite</h3><p>Un manque de données doit produire « preuves insuffisantes », pas une conclusion rassurante ou définitive.</p></article>

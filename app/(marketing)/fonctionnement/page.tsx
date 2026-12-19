@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import styles from "../page.module.css";
 
+export const metadata = {
+  title: "Fonctionnement · FOCUS",
+};
+
 const steps = [
   ["01", "Préparer l’évaluation", "Le professeur renseigne le sujet, le corrigé, les questions, le barème et les notions réellement évaluées."],
   ["02", "Ajouter les réponses", "Les réponses de l’élève sont associées aux bonnes questions. La V1 privilégie la preuve textuelle plutôt qu’une note isolée."],

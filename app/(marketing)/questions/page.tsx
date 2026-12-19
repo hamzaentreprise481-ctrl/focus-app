@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import styles from "../page.module.css";
 
+export const metadata = {
+  title: "Questions fréquentes · FOCUS",
+};
+
 const questions = [
   ["FOCUS remplace-t-il PRONOTE, ÉcoleDirecte ou un ENT ?", "Non. FOCUS complète les outils de vie scolaire. Les notes officielles, absences, emplois du temps et communications administratives restent gérés par les outils déjà en place."],
   ["FOCUS décide-t-il qu’un élève maîtrise ou non une notion ?", "Non. L’analyse propose des interprétations à partir de preuves. Le professeur garde la décision et peut confirmer ou écarter une hypothèse."],
