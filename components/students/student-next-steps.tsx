@@ -8,10 +8,7 @@ import {
 } from "@/lib/pedagogy/insights";
 import type { PedagogicalSnapshot } from "@/lib/pedagogy/types";
 import { RemediationDetails } from "@/components/students/remediation-details";
-import { formatDate } from "@/lib/utils";
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n > 1 ? many : one}`;
+import { formatDate, plural } from "@/lib/utils";
 
 /**
  * The student's next steps, ordered from the teacher's own decisions:
@@ -53,7 +50,7 @@ export function StudentNextSteps({
 
       {plan.toDecide.length > 0 && (
         <p className="mt-2 text-sm">
-          <span className="font-medium">À décider d’abord :</span>{" "}
+          <span className="font-medium text-hypothesis">À décider d’abord :</span>{" "}
           {plan.toDecide
             .map(
               (item) =>

@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { loadClassPedagogy } from "@/app/(teacher)/app/pedagogy-actions";
 import type { ClassPedagogyInsights, NeedGroup } from "@/lib/pedagogy/insights";
 import { RemediationDetails } from "@/components/students/remediation-details";
 import { Button } from "@/components/ui/button";
 import { SectionLoading } from "@/components/ui/feedback";
-import { formatDate, studentPath } from "@/lib/utils";
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n > 1 ? many : one}`;
+import { formatDate, plural, studentPath } from "@/lib/utils";
 
 type Names = (studentId: string) => string;
 
@@ -25,17 +22,6 @@ function count(n: number): ReactNode {
     </>
   );
 }
-
-/**
- * A shadow on the right edge while more columns sit off-screen: the white
- * band scrolls with the content and covers the shadow once the end is reached.
- */
-const SCROLL_CUE: CSSProperties = {
-  background:
-    "linear-gradient(to left, var(--color-surface) 30%, rgba(255, 255, 255, 0)) right center / 48px 100% no-repeat local, " +
-    "radial-gradient(farthest-side at 100% 50%, rgba(18, 23, 34, 0.16), rgba(18, 23, 34, 0)) right center / 14px 100% no-repeat scroll, " +
-    "var(--color-surface)",
-};
 
 const NUM_HEAD = "px-3 py-3 text-right align-bottom font-medium";
 const NUM_CELL = "px-3 py-2.5 text-right tabular-nums";
@@ -106,7 +92,7 @@ function GroupCard({
       {group.prerequisitesFirst.map((prerequisite) => (
         <p
           key={prerequisite.code}
-          className="mt-3 rounded-lg bg-paper p-2 text-sm"
+          className="mt-3 rounded-md bg-paper p-2 text-sm"
         >
           Commencer par le prérequis « {prerequisite.title} » pour{" "}
           {prerequisite.studentIds.map(nameOf).sort().join(", ")} : une erreur
@@ -115,7 +101,7 @@ function GroupCard({
       ))}
       {group.typicalErrors.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
             Erreur type relevée
           </p>
           <ul className="mt-1 space-y-1 text-sm">
@@ -141,11 +127,11 @@ function GroupCard({
   );
   return (
     <article
-      className="rounded-xl border border-border bg-surface p-4 sm:p-5"
+      className="rounded-md border border-border p-4"
       data-need-group={group.notionCode}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 className="font-semibold">{group.notionTitle}</h4>
+        <h4 className="text-sm font-semibold">{group.notionTitle}</h4>
         <span className="text-sm text-ink-soft">
           {plural(group.studentIds.length, "élève", "élèves")}
         </span>
@@ -219,7 +205,7 @@ export function ClassPedagogyPanel({
     insights?.reassess.find((item) => item.code === code)?.studentIds ?? [];
 
   return (
-    <section aria-labelledby="class-pedagogy-title">
+    <section aria-labelledby="class-pedagogy-title" className="panel">
       <h2 id="class-pedagogy-title" className="text-lg font-semibold">
         Pilotage pédagogique
       </h2>
@@ -231,7 +217,7 @@ export function ClassPedagogyPanel({
       </p>
 
       {error && (
-        <div role="alert" className="mt-4 rounded-xl border border-border bg-surface p-4 text-sm">
+        <div role="alert" className="mt-4 rounded-md border border-border p-4 text-sm">
           <p>{error}</p>
           <Button className="mt-3" variant="secondary" onClick={() => void load()}>
             Réessayer
@@ -239,7 +225,7 @@ export function ClassPedagogyPanel({
         </div>
       )}
       {!insights && !error && (
-        <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+        <div className="mt-4">
           <SectionLoading label="Chargement du pilotage…" />
         </div>
       )}
@@ -255,7 +241,7 @@ export function ClassPedagogyPanel({
           )}
 
           {!insights.notions.length ? (
-            <p className="rounded-xl border border-border bg-surface p-4 text-sm text-ink-soft">
+            <p className="rounded-md bg-paper p-3 text-sm text-ink-soft">
               Rien à piloter pour l’instant : cette lecture apparaît dès que des
               copies de mathématiques ont été analysées et que vous avez
               confirmé ou écarté les hypothèses proposées.{" "}
@@ -266,7 +252,7 @@ export function ClassPedagogyPanel({
           ) : (
             <>
               <div>
-                <h3 className="text-base font-semibold">Groupes de besoin proposés</h3>
+                <h3 className="text-[15px] font-semibold">Groupes de besoin proposés</h3>
                 <p className="mt-0.5 text-sm text-ink-soft">
                   Proposés dès {insights.rules.minGroupSize} élèves partageant une
                   erreur confirmée encore active sur la même notion. Remédiations
@@ -292,7 +278,7 @@ export function ClassPedagogyPanel({
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-3 rounded-xl border border-border bg-surface p-4 text-sm text-ink-soft">
+                  <p className="mt-3 rounded-md bg-paper p-3 text-sm text-ink-soft">
                     Aucune difficulté confirmée n’est partagée par{" "}
                     {insights.rules.minGroupSize} élèves ou plus : le suivi reste
                     individuel (voir les fiches élèves).
@@ -302,7 +288,7 @@ export function ClassPedagogyPanel({
 
               {reassessOutsideGroups.length > 0 && (
                 <div>
-                  <h3 className="text-base font-semibold">
+                  <h3 className="text-[15px] font-semibold">
                     {insights.groups.length
                       ? "Autres notions à revérifier"
                       : "À revérifier dans une prochaine évaluation"}
@@ -312,7 +298,7 @@ export function ClassPedagogyPanel({
                     réévaluée. Une question sur la notion permettra de voir si
                     l’erreur se maintient.
                   </p>
-                  <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface">
+                  <ul className="mt-3 divide-y divide-border rounded-md border border-border">
                     {reassessOutsideGroups.map((item) => (
                       <li key={item.code} className="px-4 py-3">
                         <p className="text-sm font-medium">
@@ -332,19 +318,23 @@ export function ClassPedagogyPanel({
 
               {insights.followUp.length > 0 && (
                 <div>
-                  <h3 className="text-base font-semibold">Suivi après confirmation</h3>
+                  <h3 className="text-[15px] font-semibold">Suivi après confirmation</h3>
                   <p className="mt-0.5 text-sm text-ink-soft">
                     Pour chaque notion où une erreur a été confirmée : ce que
                     montrent les copies analysées depuis. Ce suivi ne mesure pas
                     l’effet d’une intervention précise, et « aucune erreur
                     observée » n’est pas une maîtrise.
                   </p>
-                  <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface">
+                  <ul className="mt-3 divide-y divide-border rounded-md border border-border">
                     {insights.followUp.map((row) => {
                       const outcomes = [
                         { n: row.withoutErrorSince, label: "sans erreur observée depuis" },
                         { n: row.errorAgain, label: "avec l’erreur de nouveau confirmée" },
-                        { n: row.awaitingDecision, label: "avec une nouvelle hypothèse à décider" },
+                        {
+                          n: row.awaitingDecision,
+                          label: "avec une nouvelle hypothèse à décider",
+                          tone: "text-hypothesis",
+                        },
                         {
                           n: row.notReassessed,
                           label: row.notReassessed > 1 ? "pas encore réévalués" : "pas encore réévalué",
@@ -363,7 +353,9 @@ export function ClassPedagogyPanel({
                             <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-ink-soft">
                               {outcomes.map((outcome) => (
                                 <li key={outcome.label}>
-                                  <span className="font-semibold tabular-nums text-ink">
+                                  <span
+                                    className={`font-semibold tabular-nums ${outcome.tone ?? "text-ink"}`}
+                                  >
                                     {outcome.n}
                                   </span>{" "}
                                   {outcome.label}
@@ -378,10 +370,10 @@ export function ClassPedagogyPanel({
                 </div>
               )}
 
-              <details className="insights-disclosure rounded-xl border border-border bg-surface px-4 sm:px-5">
+              <details className="insights-disclosure rounded-md border border-border px-4">
                 <summary className="flex items-center justify-between gap-4 rounded-lg py-3">
                   <span>
-                    <span className="block text-base font-semibold">
+                    <span className="block text-[15px] font-semibold">
                       Toutes les notions observées ({insights.notions.length})
                     </span>
                     <span className="mt-0.5 block text-sm font-normal text-ink-soft">
@@ -396,12 +388,11 @@ export function ClassPedagogyPanel({
                   role="region"
                   aria-label="Notions observées, défilement horizontal et vertical"
                   tabIndex={0}
-                  style={SCROLL_CUE}
-                  className="mb-4 table-scroll rounded-xl border border-border"
+                  className="table-scroll mb-4 rounded-md border border-border"
                 >
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <thead className="sticky top-0 z-10 bg-surface">
-                      <tr className="border-b border-border text-[11px] uppercase tracking-[0.06em] text-muted">
+                      <tr className="border-b border-border text-xs uppercase text-ink-soft">
                         <th scope="col" className={CORNER_HEAD}>Notion</th>
                         <th scope="col" className={NUM_HEAD}>Erreur confirmée active</th>
                         <th scope="col" className={NUM_HEAD}>Hypothèses à décider</th>
