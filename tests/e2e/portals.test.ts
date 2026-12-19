@@ -93,9 +93,9 @@ test("the public home presents FOCUS and offers three distinct spaces", async ()
     // its own login link.
     await page.getByRole("heading", { level: 1 }).waitFor();
     for (const [space, name, href] of [
-      ["Professeur", "Accéder à Teacher", "/connexion"],
-      ["Élève", "Accéder à Student", "/connexion-eleve"],
-      ["Direction", "Accéder à Director", "/connexion-direction"],
+      ["Professeur", "Accéder à l’espace professeur", "/connexion"],
+      ["Élève", "Accéder à l’espace élève", "/connexion-eleve"],
+      ["Direction", "Accéder à l’espace direction", "/connexion-direction"],
     ]) {
       await page.getByRole("heading", { name: space, exact: true }).waitFor();
       assert.equal(await page.getByRole("link", { name }).getAttribute("href"), href, name);
