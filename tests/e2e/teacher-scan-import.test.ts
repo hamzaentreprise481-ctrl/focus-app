@@ -377,7 +377,9 @@ test("unusable photos, documents that are not copies and an exhausted credit fai
 test("local scan selection keeps the normal CSP and sends nothing before confirmation", async () => {
   const { page, errors } = await teacherPage(false);
   try {
-    await page.goto(`${origin}/app/evaluations/${failuresAssessment}`);
+    // The page reads its own data through server actions (POST) once hydrated.
+    // Let them finish, so that only what the file selection sends is counted.
+    await page.goto(`${origin}/app/evaluations/${failuresAssessment}`, { waitUntil: "networkidle" });
     const section = page.locator("#scan-import");
     await section.waitFor();
     const posts: string[] = [];
