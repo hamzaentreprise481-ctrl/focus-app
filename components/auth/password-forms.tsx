@@ -17,10 +17,12 @@ function Alert({ children }: { children: React.ReactNode }) {
 export function ResetRequestForm({
   configured,
   loginHref = "/connexion",
+  loginLabel = "Retour à la connexion",
   emailLabel = "Adresse e-mail professionnelle",
 }: {
   configured: boolean;
   loginHref?: string;
+  loginLabel?: string;
   emailLabel?: string;
 }) {
   const [state, action, pending] = useActionState(requestPasswordReset, null);
@@ -33,7 +35,7 @@ export function ResetRequestForm({
         </p>
         <p className="text-ink-soft">Pensez à vérifier le dossier des courriers indésirables.</p>
         <Link href={loginHref} className="font-medium text-brand">
-          Retour à la connexion
+          {loginLabel}
         </Link>
       </div>
     );
@@ -48,7 +50,7 @@ export function ResetRequestForm({
         {pending ? "Envoi en cours…" : "Recevoir un lien de réinitialisation"}
       </Button>
       <Link href={loginHref} className="block text-center text-sm text-ink-soft">
-        Retour à la connexion
+        {loginLabel}
       </Link>
     </form>
   );

@@ -43,7 +43,7 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
             <p className="rounded-lg bg-watch-soft p-3 text-watch">
               Ce lien n’est plus valable ou la page a été ouverte sans lien. Demandez un nouveau lien de réinitialisation.
             </p>
-            <Link href="/connexion/mot-de-passe-oublie" className="font-medium text-brand">
+            <Link href="/connexion/mot-de-passe-oublie?lien=invalide" className="font-medium text-brand">
               Demander un nouveau lien
             </Link>
           </div>

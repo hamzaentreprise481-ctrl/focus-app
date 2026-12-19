@@ -147,6 +147,46 @@ test("each space has its own login and refuses the other roles", async () => {
   }
 });
 
+test("a student who lost a password or a page is never sent to the teacher space", async () => {
+  const { page, errors } = await newPage();
+  // Asked from the student login, the whole page speaks to the student.
+  await page.goto(`${origin}/connexion-eleve`);
+  await page.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  await page.waitForURL(/mot-de-passe-oublie/);
+  await page.getByText("FOCUS Student", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Retour à la connexion" }).getAttribute("href"), "/connexion-eleve");
+
+  // An expired link does not say whose it was: no space is named, all are offered.
+  const main = page.getByRole("main");
+  const expired = async () => {
+    await page.getByText(/Ce lien n’est plus valable \(déjà utilisé ou expiré\)/).waitFor();
+    assert.equal(await main.getByRole("link", { name: "Choisir mon espace" }).getAttribute("href"), "/#espaces");
+    assert.doesNotMatch(await main.innerText(), /FOCUS Teacher|professionnelle/i);
+  };
+  await page.goto(`${origin}/auth/confirm?type=recovery&token_hash=expired`);
+  await expired();
+  await page.goto(`${origin}/connexion/nouveau-mot-de-passe`);
+  await page.getByRole("link", { name: "Demander un nouveau lien" }).click();
+  await expired();
+
+  // Signed out, an unknown student address still asks for the student login.
+  await page.goto(`${origin}/student/adresse-inconnue`);
+  assert.equal(path(page), "/connexion-eleve");
+  await login(page, "/connexion-eleve", people().studentA.email, people().studentA.password);
+  await page.waitForURL(`${origin}/student`);
+  for (const target of ["/student/adresse-inconnue", "/student/progression/detail", "/student/evaluations/a/b"]) {
+    const response = await page.goto(`${origin}${target}`);
+    assert.equal(response?.status(), 404, target);
+    await page.getByText("Page introuvable").first().waitFor();
+    assert.equal(await page.getByRole("link", { name: "Retour à l’accueil élève" }).getAttribute("href"), "/student", target);
+    // The student navigation stays; the public shell is not shown.
+    assert.ok(await page.locator("nav a[href='/student/progression']").count(), target);
+    assert.equal(await page.getByRole("link", { name: "Choisir mon espace" }).count(), 0, target);
+  }
+  assert.deepEqual(errors, []);
+  await page.context().close();
+});
+
 test("a student sees only their own results, answers and comments — including by direct URL", async () => {
   const { page, errors } = await newPage();
   await login(page, "/connexion-eleve", people().studentA.email, people().studentA.password);
