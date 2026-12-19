@@ -32,7 +32,7 @@ export async function requestPasswordReset(_previous: State, form: FormData): Pr
   const email = String(form.get("email") ?? "").trim();
   if (!email.includes("@") || email.length > 254) return { error: "Renseignez votre adresse e-mail professionnelle." };
   const supabase = await createAuthClient();
-  if (!supabase) return { error: "L’espace professeur n’est pas encore disponible." };
+  if (!supabase) return { error: "La réinitialisation n’est pas encore disponible." };
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${await siteOrigin()}/auth/confirm?type=recovery`,
@@ -52,7 +52,7 @@ export async function setNewPassword(_previous: State, form: FormData): Promise<
   const invalid = newPasswordError(password, confirmation);
   if (invalid) return { error: invalid };
   const supabase = await createAuthClient();
-  if (!supabase) return { error: "L’espace professeur n’est pas encore disponible." };
+  if (!supabase) return { error: "Le choix du mot de passe n’est pas encore disponible." };
   // Each account lands in its own space, decided by its active school
   // membership (never by metadata); without one, nothing opens.
   let destination: string | null = null;

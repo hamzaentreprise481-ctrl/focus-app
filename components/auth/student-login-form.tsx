@@ -62,7 +62,7 @@ export function StudentLoginForm({
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link
-          href="/connexion/mot-de-passe-oublie"
+          href="/connexion/mot-de-passe-oublie?espace=eleve"
           className="font-medium text-brand"
         >
           Mot de passe oublié ?
