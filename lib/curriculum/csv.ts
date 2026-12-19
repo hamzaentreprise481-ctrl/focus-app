@@ -104,7 +104,7 @@ export function parseCsv(
           );
         continue;
       }
-      if (char === "\n") line++;
+      if (char === "\n" || (char === "\r" && text[i + 1] !== "\n")) line++;
       field += char;
       i++;
       continue;
