@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { createAuthClient, requireStudent } from "@/lib/auth/server";
+import { todayInFrance } from "@/lib/school-calendar";
 
 type DbError = { message?: string } | null;
 
@@ -169,7 +170,7 @@ export const loadStudentAssessments = cache(
     const supabase = await createAuthClient();
     if (!supabase) throw new Error("Supabase n’est pas configuré.");
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInFrance();
     const [assessmentResponse, resultResponse] = await Promise.all([
       supabase
         .from("assessments")
@@ -363,7 +364,7 @@ export async function loadStudentAssessmentDetail(
   } | null;
   if (!assessment) return null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInFrance();
   if (assessment.date > today) return null;
 
   const [resultResponse, responseResponse, subjectResponse] =
