@@ -2,6 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 import { createAuthClient, requireStudent } from "@/lib/auth/server";
+import { todayInFrance } from "@/lib/school-calendar";
+import { enrollmentsForMembershipSchool } from "@/lib/student-identity";
+import {
+  selectLatestCompetencyProgress,
+  type StudentMasteryLevel,
+} from "@/lib/student-progress";
 
 type DbError = { message?: string } | null;
 
@@ -40,11 +46,7 @@ export type StudentAssessment = {
   updatedAt: string | null;
 };
 
-export type MasteryLevel =
-  | "mastered"
-  | "developing"
-  | "fragile"
-  | "not_mastered";
+export type MasteryLevel = StudentMasteryLevel;
 
 export type StudentCompetencyProgress = {
   competencyId: string;
@@ -105,10 +107,13 @@ export const loadStudentIdentity = cache(async (): Promise<StudentIdentity> => {
     last_name: string | null;
   } | null;
   const membership = membershipResponse.data as { school_id: string } | null;
-  const enrollments = (enrollmentResponse.data ?? []) as Array<{
-    class_id: string;
-    school_id: string;
-  }>;
+  const enrollments = enrollmentsForMembershipSchool(
+    (enrollmentResponse.data ?? []) as Array<{
+      class_id: string;
+      school_id: string;
+    }>,
+    membership?.school_id,
+  );
 
   const classIds = [...new Set(enrollments.map((row) => row.class_id))];
 
@@ -169,7 +174,7 @@ export const loadStudentAssessments = cache(
     const supabase = await createAuthClient();
     if (!supabase) throw new Error("Supabase n’est pas configuré.");
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInFrance();
     const [assessmentResponse, resultResponse] = await Promise.all([
       supabase
         .from("assessments")
@@ -311,30 +316,24 @@ export const loadStudentProgress = cache(
       competencies.map((row) => [row.id, row]),
     );
 
-    const latest = new Map<string, StudentCompetencyProgress>();
+    const observations = [];
     for (const row of competencyResults) {
       const competency = competencyById.get(row.competency_id);
       const assessment = assessmentByResult.get(row.assessment_result_id);
       if (!competency || !assessment) continue;
-      const item: StudentCompetencyProgress = {
+      observations.push({
         competencyId: competency.id,
         name: competency.name,
         subject:
           subjectById.get(competency.subject_id) ?? assessment.subject,
         level: row.mastery_level,
+        assessmentId: assessment.id,
         assessmentTitle: assessment.title,
         assessmentDate: assessment.date,
-      };
-      const previous = latest.get(item.competencyId);
-      if (!previous || item.assessmentDate > previous.assessmentDate)
-        latest.set(item.competencyId, item);
+      });
     }
 
-    return [...latest.values()].sort(
-      (a, b) =>
-        b.assessmentDate.localeCompare(a.assessmentDate) ||
-        a.name.localeCompare(b.name, "fr"),
-    );
+    return selectLatestCompetencyProgress(observations);
   },
 );
 
@@ -363,7 +362,7 @@ export async function loadStudentAssessmentDetail(
   } | null;
   if (!assessment) return null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInFrance();
   if (assessment.date > today) return null;
 
   const [resultResponse, responseResponse, subjectResponse] =
