@@ -21,14 +21,29 @@ export class CsvSyntaxError extends Error {
 }
 
 export function detectDelimiter(text: string): "," | ";" {
-  const firstLine = stripBom(text).split(/\r?\n/, 1)[0] ?? "";
+  const input = stripBom(text);
   let commas = 0;
   let semicolons = 0;
   let quoted = false;
-  for (const char of firstLine) {
-    if (char === '"') quoted = !quoted;
-    else if (!quoted && char === ",") commas++;
-    else if (!quoted && char === ";") semicolons++;
+  let hasContent = false;
+  // Inspect the first non-empty logical record, not merely its first physical line.
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (char === '"') {
+      if (quoted && input[i + 1] === '"') {
+        hasContent = true;
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && (char === "\r" || char === "\n")) {
+      if (hasContent) break;
+      if (char === "\r" && input[i + 1] === "\n") i++;
+    } else {
+      hasContent = true;
+      if (!quoted && char === ",") commas++;
+      else if (!quoted && char === ";") semicolons++;
+    }
   }
   return semicolons > commas ? ";" : ",";
 }
