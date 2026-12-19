@@ -347,6 +347,9 @@ select {
      covers scroll with the content (local) and hide a shadow once its edge
      is reached; the shadows stay on the region's edges (scroll). */
   .table-scroll {
+    /* Positioned, so that screen-reader-only text (absolute) in a far column
+       is clipped here instead of widening the whole page. */
+    position: relative;
     max-height: min(65dvh, 680px);
     overflow: auto;
     overscroll-behavior: contain;
