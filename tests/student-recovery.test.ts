@@ -23,6 +23,12 @@ test("the recovery page can render the student space from a known query", () => 
   assert.match(page, /espace/);
 });
 
+test("a missing recovery address is not described as a professional teacher e-mail", () => {
+  const actions = readFileSync("app/(auth)/connexion/password-actions.ts", "utf8");
+  assert.match(actions, /Renseignez votre adresse e-mail\./);
+  assert.doesNotMatch(actions, /adresse e-mail professionnelle/);
+});
+
 test("the new-password page no longer assumes a teacher account", () => {
   const page = readFileSync("app/(auth)/connexion/nouveau-mot-de-passe/page.tsx", "utf8");
   assert.match(page, /getStudent\(\)/);

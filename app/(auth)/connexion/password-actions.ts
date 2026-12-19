@@ -30,7 +30,7 @@ async function siteOrigin() {
 
 export async function requestPasswordReset(_previous: State, form: FormData): Promise<State> {
   const email = String(form.get("email") ?? "").trim();
-  if (!email.includes("@") || email.length > 254) return { error: "Renseignez votre adresse e-mail professionnelle." };
+  if (!email.includes("@") || email.length > 254) return { error: "Renseignez votre adresse e-mail." };
   const supabase = await createAuthClient();
   if (!supabase) return { error: "La réinitialisation n’est pas encore disponible." };
   try {
