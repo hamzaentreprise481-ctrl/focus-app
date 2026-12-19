@@ -3,6 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { createAuthClient, requireStudent } from "@/lib/auth/server";
 import { todayInFrance } from "@/lib/school-calendar";
+import {
+  selectLatestCompetencyProgress,
+  type StudentMasteryLevel,
+} from "@/lib/student-progress";
 
 type DbError = { message?: string } | null;
 
@@ -41,11 +45,7 @@ export type StudentAssessment = {
   updatedAt: string | null;
 };
 
-export type MasteryLevel =
-  | "mastered"
-  | "developing"
-  | "fragile"
-  | "not_mastered";
+export type MasteryLevel = StudentMasteryLevel;
 
 export type StudentCompetencyProgress = {
   competencyId: string;
@@ -312,30 +312,24 @@ export const loadStudentProgress = cache(
       competencies.map((row) => [row.id, row]),
     );
 
-    const latest = new Map<string, StudentCompetencyProgress>();
+    const observations = [];
     for (const row of competencyResults) {
       const competency = competencyById.get(row.competency_id);
       const assessment = assessmentByResult.get(row.assessment_result_id);
       if (!competency || !assessment) continue;
-      const item: StudentCompetencyProgress = {
+      observations.push({
         competencyId: competency.id,
         name: competency.name,
         subject:
           subjectById.get(competency.subject_id) ?? assessment.subject,
         level: row.mastery_level,
+        assessmentId: assessment.id,
         assessmentTitle: assessment.title,
         assessmentDate: assessment.date,
-      };
-      const previous = latest.get(item.competencyId);
-      if (!previous || item.assessmentDate > previous.assessmentDate)
-        latest.set(item.competencyId, item);
+      });
     }
 
-    return [...latest.values()].sort(
-      (a, b) =>
-        b.assessmentDate.localeCompare(a.assessmentDate) ||
-        a.name.localeCompare(b.name, "fr"),
-    );
+    return selectLatestCompetencyProgress(observations);
   },
 );
 
