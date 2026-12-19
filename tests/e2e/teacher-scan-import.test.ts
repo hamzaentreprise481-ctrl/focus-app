@@ -368,6 +368,16 @@ test("unusable photos, documents that are not copies and an exhausted credit fai
 
   const rows = await stack.db.query("select 1 from public.student_responses where assessment_id = $1", [failuresAssessment]);
   assert.equal(rows.rows.length, 0, "nothing was written for any failed import");
+  // The two readings the provider refused count in the hourly limit (a retried
+  // call is one reading); the refused photos never reached the model.
+  const usage = await stack.db.query<{ outcome: string; model_called: boolean; reasoning_effort: string }>(
+    "select outcome, model_called, reasoning_effort from public.ai_usage_events where assessment_id = $1",
+    [failuresAssessment],
+  );
+  assert.deepEqual(usage.rows, [
+    { outcome: "model_error", model_called: true, reasoning_effort: "high" },
+    { outcome: "model_error", model_called: true, reasoning_effort: "high" },
+  ]);
   assert.equal(stack.supabase.storedObjects().size, 0, "no temporary file left behind");
   await page.getByLabel("PDF ou photos des copies").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("pas une copie") });
   await page.getByText("Choisissez des photos JPEG, PNG, WebP, HEIC ou HEIF.").waitFor();
@@ -402,4 +412,26 @@ test("local scan selection keeps the normal CSP and sends nothing before confirm
   } finally {
     await page.context().close();
   }
+});
+
+test("readings of copies stop at the hourly limit shared with the analyses, before anything is sent", async () => {
+  const { page, errors } = await teacherPage();
+  // One call short of the limit (150 by default), whatever this file used:
+  // the successful readings above are counted by the server itself.
+  const recorded = await stack.db.query<{ n: number }>(
+    "select count(*)::int as n from public.ai_usage_events where teacher_id = $1 and model_called",
+    [LOCAL_TEACHER.id],
+  );
+  await stack.db.query(
+    `insert into public.ai_usage_events(school_id, teacher_id, assessment_id, model, outcome, model_called)
+     select $1, $2, $3, 'scripted-stand-in', 'no_error_observed', true from generate_series(1, $4::int)`,
+    [stack.ids.school, LOCAL_TEACHER.id, failuresAssessment, 149 - recorded.rows[0].n],
+  );
+  const calls = stack.model.calls.length;
+  await page.goto(`${origin}/app/evaluations/${failuresAssessment}`);
+  await upload(page, "E1-S2-B.jpg");
+  await page.getByText(/Limite de 150 appels à l’IA par heure atteinte \(analyses et lectures de copies\)\. Aucune copie n’a été importée/).waitFor({ timeout: 60_000 });
+  assert.equal(stack.model.calls.length, calls, "149 recorded calls and the successful readings: the model is not called");
+  assert.equal(stack.supabase.storedObjects().size, 0, "no file was sent");
+  assert.deepEqual(errors, []);
 });

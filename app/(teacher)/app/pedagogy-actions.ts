@@ -10,11 +10,12 @@ import {
   pedagogicalAiConfigured,
   pedagogicalAiModel,
 } from "@/lib/pedagogy/openai";
-import { ModelCallError, pedagogicalAiHourlyLimit, pedagogicalReasoningEffort, type ModelUsage } from "@/lib/pedagogy/openai-client";
+import { ModelCallError, pedagogicalAiHourlyLimit } from "@/lib/pedagogy/openai-client";
 import { classifyProviderFailure, providerFailureLog, providerFailureMessage } from "@/lib/pedagogy/provider-errors";
 import { buildAnalysisPersistence } from "@/lib/pedagogy/pipeline";
 import { engineSigningKey, signEngineEnvelope, type EngineEnvelope } from "@/lib/pedagogy/engine-signature";
 import { isSchemaOutdated, SCHEMA_OUTDATED_MESSAGE, SchemaOutdatedError } from "@/lib/supabase-errors";
+import { modelCallsLastHour, recordUsage } from "@/lib/pedagogy/usage";
 import { pickNextEvidenceSet } from "@/lib/pedagogy/queue";
 import type { AnalysisFailureCode } from "@/lib/pedagogy/batch";
 import { classPedagogyInput } from "@/lib/pedagogy/class-insights-server";
@@ -58,67 +59,6 @@ function failure(error: unknown, fallback = GENERIC_ERROR): Failure {
   if (error instanceof AccessError) return { ok: false, error: error.message };
   console.error("FOCUS pedagogy action failed", error instanceof Error ? error.message : error);
   return { ok: false, error: error instanceof SchemaOutdatedError ? SCHEMA_OUTDATED_MESSAGE : fallback };
-}
-
-type UsageOutcome =
-  | "errors_found"
-  | "no_error_observed"
-  | "insufficient_evidence"
-  | "reused"
-  | "model_error"
-  | "timeout"
-  | "invalid_output"
-  | "persistence_error";
-
-/**
- * One usage row and one log line per analysis request: model, latency,
- * tokens, outcome. No student identifier or content. Recording never
- * changes the analysis result.
- */
-async function recordUsage(
-  supabase: SupabaseClient,
-  event: {
-    assessmentId: string;
-    runId: string | null;
-    model: string;
-    outcome: UsageOutcome;
-    modelCalled: boolean;
-    latencyMs?: number | null;
-    usage?: ModelUsage | null;
-    rejectedCandidates?: number;
-  },
-) {
-  const reasoningEffort = event.modelCalled ? pedagogicalReasoningEffort() : null;
-  const line = {
-    event: "focus.ai_usage",
-    model: event.model,
-    reasoningEffort,
-    outcome: event.outcome,
-    reused: event.outcome === "reused",
-    modelCalled: event.modelCalled,
-    latencyMs: event.latencyMs ?? null,
-    inputTokens: event.usage?.inputTokens ?? null,
-    outputTokens: event.usage?.outputTokens ?? null,
-    reasoningTokens: event.usage?.reasoningTokens ?? null,
-    totalTokens: event.usage?.totalTokens ?? null,
-    rejectedCandidates: event.rejectedCandidates ?? 0,
-  };
-  console.info(JSON.stringify(line));
-  const { error } = await supabase.rpc("focus_record_ai_usage", {
-    p_assessment_id: event.assessmentId,
-    p_analysis_run_id: event.runId,
-    p_model: event.model,
-    p_reasoning_effort: reasoningEffort,
-    p_outcome: event.outcome,
-    p_model_called: event.modelCalled,
-    p_latency_ms: event.latencyMs == null ? null : Math.min(Math.round(event.latencyMs), 600_000),
-    p_input_tokens: line.inputTokens,
-    p_output_tokens: line.outputTokens,
-    p_reasoning_tokens: line.reasoningTokens,
-    p_total_tokens: line.totalTokens,
-    p_rejected_candidates: Math.min(line.rejectedCandidates, 100),
-  });
-  if (error) console.error("FOCUS AI usage not recorded", { code: error.code });
 }
 
 async function session() {
@@ -746,19 +686,13 @@ export async function generatePedagogicalAnalysis(studentId: string, assessmentI
     }
 
     const limit = pedagogicalAiHourlyLimit();
-    // Every model call counts, including failed ones; reuses do not.
-    const recent = await supabase
-      .from("ai_usage_events")
-      .select("id", { count: "exact", head: true })
-      .eq("teacher_id", teacherId)
-      .eq("model_called", true)
-      .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-    ensureOk(recent.error, "Analyses récentes");
-    if ((recent.count ?? 0) >= limit)
+    // Every model call counts, including failed ones and the readings of
+    // scanned copies; reuses do not.
+    if ((await modelCallsLastHour(supabase, teacherId)) >= limit)
       return {
         ok: false,
         code: "rate_limited",
-        error: `Limite de ${limit} analyses par heure atteinte. Vos copies sont enregistrées ; relancez l’analyse un peu plus tard.`,
+        error: `Limite de ${limit} appels à l’IA par heure atteinte (analyses et lectures de copies). Vos copies sont enregistrées ; relancez l’analyse un peu plus tard.`,
       };
 
     let modelResult: Awaited<ReturnType<typeof analyzePedagogicalEvidence>>;

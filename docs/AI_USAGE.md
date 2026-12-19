@@ -26,6 +26,21 @@ their school's; nobody can write them directly.
 hour, counted from `ai_usage_events` where `model_called` — failed calls
 count, reuses do not.
 
+Readings of scanned or photographed copies share this limit: it is checked
+before the file is sent and again before the model is called. One reading
+counts as one call, whatever the number of pages.
+
+- A failed reading is recorded in `ai_usage_events` (`model_error`, `timeout`
+  or `invalid_output`).
+- A **successful** reading is not: the table has no outcome for it, and adding
+  one needs a migration. It is counted in the server process
+  (`lib/pedagogy/scan-readings.ts`), so each serverless instance keeps its own
+  count and a restart forgets it. Its tokens are in the `focus.scan_import`
+  log line, not in the per-school query below.
+
+The Student assistant has its own brake (20 questions per 10 minutes, also per
+server process) and records no usage.
+
 ## Cost per school and day
 
 ```sql
