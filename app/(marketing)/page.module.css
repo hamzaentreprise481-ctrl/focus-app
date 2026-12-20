@@ -1,4 +1,7 @@
 .marketing {
+  /* One type scale for every public page: page title, section title. */
+  --mk-h1-size: clamp(34px, 2.4vw + 20px, 54px);
+  --mk-h2-size: clamp(26px, 1.4vw + 16px, 36px);
   background: #fff;
   color: var(--color-ink);
   font-size: 16px;
@@ -7,22 +10,124 @@
   width: min(1180px, calc(100% - 64px));
   margin-inline: auto;
 }
+/* Same left edge as .container; only the reading width is limited. */
 .narrow {
-  width: min(780px, calc(100% - 64px));
+  width: min(1180px, calc(100% - 64px));
   margin-inline: auto;
+}
+.narrow > * {
+  max-width: 780px;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .header {
   border-bottom: 1px solid var(--color-border);
   background: #fff;
 }
-.header > div {
+.headerBar {
   min-height: 80px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 12px 28px;
   padding-block: 16px;
+}
+.siteNav {
+  margin-left: auto;
+}
+.navList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 15px;
+  color: var(--color-ink-soft);
+}
+.navList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.navList a:hover {
+  color: var(--color-brand);
+}
+.navList a[aria-current="page"] {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+.menuButton {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--color-ink);
+}
+.menuButton:hover {
+  background: var(--color-paper);
+}
+@media (max-width: 1023px) {
+  .headerBar {
+    /* No row gap: the closed menu row must not add height under the logo row. */
+    gap: 0 10px;
+    min-height: 72px;
+    padding-block: 14px;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  .headerCta {
+    order: 2;
+  }
+  .menuButton {
+    display: grid;
+    order: 3;
+  }
+  .siteNav {
+    order: 4;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .navList {
+    display: none;
+  }
+  .navList[data-open="true"] {
+    display: grid;
+    gap: 2px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+    font-size: 16px;
+  }
+  .navList[data-open="true"] a {
+    display: flex;
+    min-height: 48px;
+    padding-inline: 12px;
+    border-radius: 8px;
+  }
+  .navList[data-open="true"] a:hover {
+    background: var(--color-paper);
+  }
+  .navList[data-open="true"] a[aria-current="page"] {
+    background: var(--color-brand-soft);
+    color: var(--color-brand-ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+@media (max-width: 359px) {
+  .headerCta {
+    display: none;
+  }
 }
 .brand {
   display: inline-flex;
@@ -41,16 +146,6 @@
   color: #fff;
   border-radius: 6px;
   font-size: 17px;
-}
-.header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  font-size: 14px;
-  color: var(--color-ink-soft);
-}
-.header nav a:hover {
-  color: var(--color-brand);
 }
 .primaryButton,
 .secondaryButton,
@@ -96,15 +191,18 @@
 }
 .kicker,
 .sectionLabel {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--color-brand);
 }
-.hero h1 {
-  margin-top: 20px;
-  font-size: clamp(32px, 3.3vw, 46px);
-  line-height: 1.14;
+/* Page titles: same size, weight and tracking on the home, FOCUS Teacher and inner pages. */
+.hero h1,
+.pageHero h1,
+.portalHero h1 {
+  margin-top: 18px;
+  font-size: var(--mk-h1-size);
+  line-height: 1.08;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
@@ -167,7 +265,7 @@
   margin: 20px 22px;
 }
 .cardLabel {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.07em;
   color: var(--color-ink-soft);
@@ -230,12 +328,14 @@
 .sectionIntro {
   max-width: 660px;
 }
+/* Section titles: one size and weight on every public page (the home uses .portalTitle). */
 .section h2,
-.cta h2 {
+.cta h2,
+.portalTitle {
   margin-top: 14px;
-  font-size: clamp(26px, 3vw, 34px);
-  line-height: 1.25;
-  font-weight: 500;
+  font-size: var(--mk-h2-size);
+  line-height: 1.2;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 .sectionIntro > p:not(.sectionLabel) {
@@ -261,7 +361,7 @@
 .valueGrid h3 {
   margin-top: 16px;
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .valueGrid p {
   margin-top: 12px;
@@ -295,7 +395,7 @@
 .steps h3 {
   margin-top: 12px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .steps p {
   margin-top: 10px;
@@ -324,7 +424,7 @@
 }
 .trustList h3 {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .trustList p {
   margin-top: 6px;
@@ -354,7 +454,7 @@
 }
 .pilotGrid h3 {
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .pilotGrid ul {
   margin-top: 14px;
@@ -371,17 +471,50 @@
 }
 .faq details {
   border-top: 1px solid var(--color-border);
-  padding-block: 20px;
 }
+.faq details:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+/* Native <details>: the browser marker is replaced by a chevron that turns when the answer is open. */
 .faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 44px;
+  padding-block: 18px;
   cursor: pointer;
+  list-style: none;
   font-size: 16px;
   font-weight: 500;
 }
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin: -4px 6px 0 0;
+  border-right: 2px solid var(--color-brand);
+  border-bottom: 2px solid var(--color-brand);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+  content: "";
+}
+.faq details[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+.faq summary:hover {
+  color: var(--color-brand);
+}
 .faq p {
-  margin-top: 12px;
+  margin-top: -4px;
+  padding-bottom: 20px;
+  padding-right: 32px;
   color: var(--color-ink-soft);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
 }
 .cta {
@@ -420,19 +553,65 @@
 }
 .footer {
   border-top: 1px solid var(--color-border);
-  padding-block: 28px;
+  padding-block: 48px 28px;
 }
-.footer > div {
-  display: flex;
-  flex-wrap: wrap;
+.footerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 40px;
+}
+.footerBrand p {
+  margin-top: 14px;
+  max-width: 300px;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.footerNav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.footerTitle {
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.footerNav ul {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.footerNav a {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  min-height: 36px;
+  color: var(--color-ink-soft);
+  font-size: 14px;
 }
-.footer p,
-.footer > div > span {
+.footerNav a:hover {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footerBottom {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
   color: var(--color-ink-soft);
   font-size: 13px;
+}
+@media (max-width: 760px) {
+  .footerGrid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (max-width: 480px) {
+  .footerNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
 }
 @media (max-width: 1000px) {
   .heroGrid {
@@ -452,11 +631,6 @@
   .container,
   .narrow {
     width: calc(100% - 40px);
-  }
-  .header nav {
-    gap: 16px;
-    order: 3;
-    width: 100%;
   }
   .heroGrid,
   .trustGrid {
@@ -483,15 +657,8 @@
   .steps {
     grid-template-columns: 1fr;
   }
-  .header > div {
-    gap: 12px;
-  }
-  .header nav {
-    font-size: 12px;
-    gap: 12px;
-  }
-  .smallButton {
-    padding-inline: 10px;
+  .headerCta {
+    padding-inline: 12px;
   }
   .heroActions {
     flex-direction: column;
@@ -522,12 +689,10 @@
     #fff;
 }
 .pageHero h1 {
-  margin-top: 16px;
   max-width: 820px;
-  font-size: clamp(34px, 4.2vw, 54px);
-  line-height: 1.08;
-  letter-spacing: -0.045em;
-  font-weight: 600;
+}
+.notFoundHero {
+  padding-block: 96px 112px;
 }
 .pageLead {
   margin-top: 22px;
@@ -541,6 +706,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-top: 36px;
+}
+/* Four cards: one row on wide screens, 2 × 2 below, never an orphan. */
+.infoGridFour {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .infoGrid article {
   min-height: 220px;
@@ -594,7 +763,6 @@
   display: grid;
   gap: 0;
   max-width: 900px;
-  margin-inline: auto;
   border-top: 1px solid var(--color-border);
 }
 .detailedSteps li {
@@ -669,17 +837,22 @@
   background: #fff;
 }
 .featuredPricing {
+  /* The 2px border is offset by 1px less padding so the content lines up with the other cards. */
+  padding: 29px;
   border: 2px solid var(--color-brand);
   box-shadow: 0 18px 48px rgba(24, 45, 100, 0.10);
 }
+/* Sits on the card's top border, so the title and price stay level with the other cards. */
 .priceBadge {
-  align-self: flex-start;
-  margin-bottom: 18px;
-  padding: 5px 8px;
+  position: absolute;
+  top: 0;
+  left: 29px;
+  transform: translateY(-50%);
+  padding: 5px 10px;
   border-radius: 999px;
-  background: var(--color-brand-soft);
-  color: var(--color-brand-ink);
-  font-size: 10px;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.07em;
 }
@@ -729,10 +902,18 @@
   margin-top: auto;
 }
 
+@media (max-width: 1100px) {
+  .infoGridFour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 900px) {
   .infoGrid,
   .pricingGrid {
     grid-template-columns: 1fr 1fr;
+  }
+  .pricingGrid {
+    row-gap: 32px;
   }
   .pricingGrid > :last-child {
     grid-column: 1 / -1;
@@ -765,13 +946,6 @@
   padding-block: 64px 48px;
   border-bottom: 1px solid var(--color-border);
 }
-.portalHero h1 {
-  margin-top: 16px;
-  font-size: clamp(30px, 3.2vw, 42px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
 .portalPoints {
   margin-top: 24px;
   display: grid;
@@ -791,11 +965,6 @@
 .portalSection {
   padding-block: 48px 72px;
   background: var(--color-paper);
-}
-.portalTitle {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 .portalGrid {
   margin-top: 24px;
@@ -885,12 +1054,9 @@
 .portalEyebrow span {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 9px;
   border-radius: 999px; background: var(--color-brand); color: #fff;
-  font-size: 11px; letter-spacing: 0.12em;
+  font-size: 12px; letter-spacing: 0.12em;
 }
-.portalHero h1 {
-  margin-top: 24px; max-width: 760px; font-size: clamp(42px, 5.2vw, 68px);
-  line-height: 0.99; font-weight: 650; letter-spacing: -0.055em;
-}
+.portalHero h1 { max-width: 760px; }
 .portalHero h1 span { color: var(--color-brand); }
 .portalLead {
   margin-top: 26px; max-width: 680px; color: var(--color-ink-soft);
@@ -916,14 +1082,14 @@
   border-radius: 10px; background: var(--color-brand-ink); color: #fff; font-weight: 700;
 }
 .portalSignalTop strong { display: block; font-size: 13px; }
-.portalSignalTop small { display: block; margin-top: 1px; color: var(--color-muted); font-size: 11px; }
+.portalSignalTop small { display: block; margin-top: 1px; color: var(--color-muted); font-size: 12px; }
 .portalLive {
   margin-left: auto; border: 1px solid #cfd9ed; border-radius: 999px; padding: 4px 8px;
-  color: var(--color-brand); font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  color: var(--color-brand); font-size: 12px; font-weight: 700; letter-spacing: .08em;
 }
 .portalSignalBody { padding: 22px; }
 .portalSignalLabel {
-  color: var(--color-muted); font-size: 11px; font-weight: 700;
+  color: var(--color-muted); font-size: 12px; font-weight: 700;
   letter-spacing: .08em; text-transform: uppercase;
 }
 .portalSignalList { display: grid; gap: 10px; margin-top: 14px; }
@@ -938,10 +1104,10 @@
 }
 .portalSignalList strong, .portalSignalList small { display: block; }
 .portalSignalList strong { font-size: 13px; }
-.portalSignalList small { margin-top: 2px; color: var(--color-muted); font-size: 11px; }
+.portalSignalList small { margin-top: 2px; color: var(--color-muted); font-size: 12px; }
 .signalStatus {
   border-radius: 999px; background: var(--color-paper); padding: 5px 8px;
-  color: var(--color-ink-soft); font-size: 10px; font-weight: 600;
+  color: var(--color-ink-soft); font-size: 12px; font-weight: 600;
 }
 .portalSignalFooter {
   display: flex; align-items: flex-start; gap: 10px; margin-top: 16px;
@@ -956,7 +1122,7 @@
 .portalSectionHead > p {
   max-width: 470px; color: var(--color-ink-soft); font-size: 14px; line-height: 1.65;
 }
-.portalTitle { margin-top: 8px; font-size: clamp(28px, 3vw, 38px); letter-spacing: -.035em; }
+.portalTitle { margin-top: 8px; }
 .portalGrid { margin-top: 34px; gap: 18px; }
 .portalCard {
   position: relative; overflow: hidden; min-height: 330px; padding: 26px;
@@ -971,22 +1137,21 @@
   transform: translateY(-3px); border-color: #bdc9db;
   box-shadow: 0 18px 42px rgba(18,23,34,.08);
 }
-.portalCard[data-space="student"]::before { background: #3c6fd1; }
-.portalCard[data-space="director"]::before { background: #183269; }
 .portalCardHead { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .portalIconWrap {
   display: grid; width: 44px; height: 44px; place-items: center;
   border-radius: 12px; background: var(--color-brand-soft);
 }
 .portalCardEyebrow {
-  color: var(--color-muted); font-size: 10px; font-weight: 700;
+  color: var(--color-muted); font-size: 12px; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase;
 }
 .portalCard h3 { margin-top: 28px; font-size: 25px; letter-spacing: -.025em; }
 .portalProduct { margin-top: 5px; }
 .portalText { margin-top: 18px; font-size: 14px; line-height: 1.7; }
+/* Full-width card footer: the divider spans the card instead of the link text. */
 .portalCardAction {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: auto;
+  display: flex; align-self: stretch; align-items: center; gap: 8px; margin-top: auto;
   border-top: 1px solid var(--color-border); padding-top: 18px;
   color: var(--color-brand); font-size: 14px; font-weight: 600;
 }
@@ -1005,7 +1170,6 @@
 }
 @media (max-width: 640px) {
   .portalHero { padding-block: 44px 38px; }
-  .portalHero h1 { font-size: clamp(38px, 12vw, 52px); }
   .portalHeroActions { align-items: stretch; flex-direction: column; }
   .portalSignalBody { padding: 16px; }
   .portalSignalList > div { grid-template-columns: 34px 1fr; }

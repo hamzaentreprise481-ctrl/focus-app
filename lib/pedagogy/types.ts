@@ -42,6 +42,8 @@ export interface PedagogicalRecommendationView {
   sourceLocator: string;
   sourceUrl: string;
   prerequisites: string[];
+  /** The same prerequisites with their codes, to order a student's priorities. */
+  prerequisiteNodes?: Array<{ code: string; title: string }>;
   competencies: string[];
   status: RecommendationStatus;
   decidedAt: string | null;

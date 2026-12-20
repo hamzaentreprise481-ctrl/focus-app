@@ -121,7 +121,7 @@ test("a double click analyses the whole class; refused, insufficient and failed 
   await summary.waitFor({ timeout: 60_000 });
   assert.equal(
     await summary.textContent(),
-    "3 copies analysées : 1 copie avec erreur(s) observée(s) (1 hypothèse à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise ; 1 copie : preuves insuffisantes ; 1 échec, à relancer.",
+    "3 copies analysées : 1 copie avec au moins une erreur observée (1 hypothèse à examiner) ; 1 copie sans erreur observée — ce n’est pas une preuve de maîtrise ; 1 copie : preuves insuffisantes ; 1 échec, à relancer.",
   );
   // One analysis per copy despite the double click. The provider failure
   // (HTTP 500) is retried by the client — the SAME request, 3 attempts at

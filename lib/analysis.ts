@@ -352,7 +352,7 @@ function buildNarrative(params: {
       };
     case "absence_sequence_importante":
       return {
-        summary: `Absent(e) à une séquence importante${absentEvaluationName ? ` (${absentEvaluationName})` : ""} — rattrapage à envisager.`,
+        summary: `Absence à une séquence importante${absentEvaluationName ? ` (${absentEvaluationName})` : ""} — rattrapage à envisager.`,
         narrative: `${firstName} n'a pas pu participer à « ${absentEvaluationName} », une séquence charnière du programme. Cette absence peut laisser un vrai trou dans la progression sur les notions concernées : les données sont encore limitées sur ce point. Un point de rattrapage semble utile avant de poursuivre sur la suite du programme.`,
         recommendedActions: [
           {

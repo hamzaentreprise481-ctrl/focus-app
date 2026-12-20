@@ -141,8 +141,8 @@ after(async () => {
   await stack?.close();
 });
 
-async function teacherPage() {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, bypassCSP: true });
+async function teacherPage(localUpload = true) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, bypassCSP: localUpload });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -161,7 +161,10 @@ async function shot(page: Page, name: string) {
 }
 
 async function upload(page: Page, ...files: string[]) {
+  const clear = page.getByRole("button", { name: "Tout retirer", exact: true });
+  if (await clear.isVisible()) await clear.click();
   await page.getByLabel("PDF ou photos des copies").setInputFiles(files.map((file) => path.join(FIXTURES, file)));
+  await page.getByRole("button", { name: "Envoyer et lire les copies" }).click();
 }
 
 async function openCopy(page: Page, name: string) {
@@ -218,6 +221,14 @@ test("a photo of a hard-to-read copy: nothing unread is imported silently, nothi
   await page.getByText(/Question 2 — Développer B = \(x \+ 5\)²/).waitFor();
   assert.equal(stack.supabase.storedObjects().size, 0, "the temporary file is removed after the reading");
   await shot(page, "scan-1-review");
+  const score = page.getByLabel("Note sur 20", { exact: true });
+  await score.fill("");
+  await score.pressSequentially("12,5");
+  assert.equal(await score.inputValue(), "12,5");
+  await score.fill("21");
+  await page.getByRole("button", { name: "J’ai vérifié — importer cette copie" }).click();
+  await page.getByText("Doit être entre 0 et 20").waitFor();
+  await score.fill("11");
   await page.getByRole("button", { name: "J’ai vérifié — importer cette copie" }).click();
   await page.getByText("Importée", { exact: true }).waitFor();
 
@@ -302,7 +313,7 @@ test("a clean photo is imported automatically but stays an unverified reading un
   await openCopy(page, "Lucas Bernard");
   assert.match((await page.getByTestId("provenance-2").textContent()) ?? "", /Lu sur la copie · Lisible · lecture non vérifiée/);
   await page.getByRole("button", { name: "Analyser cette copie" }).click();
-  await page.getByText(/1 hypothèse\(s\) fondée\(s\) sur des extraits de la copie/).waitFor({ timeout: 60_000 });
+  await page.getByText(/1 hypothèse fondée sur des extraits de la copie/).waitFor({ timeout: 60_000 });
   assert.match((await page.getByTestId("outcome-2").textContent()) ?? "", /Erreur observée \(hypothèse à examiner\) · extrait « x² \+ 25 »/);
   assert.match((await page.getByTestId("outcome-5").textContent()) ?? "", /Erreur observée/);
   const lucas = stack.ids.studentIds.get("lucas-bernard")!;
@@ -323,7 +334,7 @@ test("a clean photo is imported automatically but stays an unverified reading un
   assert.match((await page.getByTestId("provenance-2").textContent()) ?? "", /vérifié par vous/);
   assert.equal((await confidence()).length, 0, "the previous hypothesis is superseded");
   await page.getByRole("button", { name: "Analyser cette copie" }).click();
-  await page.getByText(/1 hypothèse\(s\) fondée\(s\) sur des extraits de la copie/).waitFor({ timeout: 60_000 });
+  await page.getByText(/1 hypothèse fondée sur des extraits de la copie/).waitFor({ timeout: 60_000 });
   assert.equal((await confidence())[0].confidence, "moderee");
   await shot(page, "scan-3-clean");
   assert.deepEqual(errors, []);
@@ -357,8 +368,70 @@ test("unusable photos, documents that are not copies and an exhausted credit fai
 
   const rows = await stack.db.query("select 1 from public.student_responses where assessment_id = $1", [failuresAssessment]);
   assert.equal(rows.rows.length, 0, "nothing was written for any failed import");
+  // The two readings the provider refused count in the hourly limit (a retried
+  // call is one reading); the refused photos never reached the model.
+  const usage = await stack.db.query<{ outcome: string; model_called: boolean; reasoning_effort: string }>(
+    "select outcome, model_called, reasoning_effort from public.ai_usage_events where assessment_id = $1",
+    [failuresAssessment],
+  );
+  assert.deepEqual(usage.rows, [
+    { outcome: "model_error", model_called: true, reasoning_effort: "high" },
+    { outcome: "model_error", model_called: true, reasoning_effort: "high" },
+  ]);
   assert.equal(stack.supabase.storedObjects().size, 0, "no temporary file left behind");
   await page.getByLabel("PDF ou photos des copies").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("pas une copie") });
-  await page.getByText("Choisissez soit un PDF, soit une ou plusieurs photos (JPEG, PNG) des pages, dans l’ordre.").waitFor();
+  await page.getByText("Choisissez des photos JPEG, PNG, WebP, HEIC ou HEIF.").waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("local scan selection keeps the normal CSP and sends nothing before confirmation", async () => {
+  const { page, errors } = await teacherPage(false);
+  try {
+    // The page reads its own data through server actions (POST) once hydrated.
+    // Let them finish, so that only what the file selection sends is counted.
+    await page.goto(`${origin}/app/evaluations/${failuresAssessment}`, { waitUntil: "networkidle" });
+    const section = page.locator("#scan-import");
+    await section.waitFor();
+    const posts: string[] = [];
+    page.on("request", (req) => { if (req.method() === "POST") posts.push(req.url()); });
+    const picker = section.getByLabel("PDF ou photos des copies");
+    await picker.setInputFiles(["E1-S3-C.jpg", "E1-S2-B.jpg"].map((file) => path.join(FIXTURES, file)));
+    await section.locator("img").first().evaluate((el) => (el as HTMLImageElement).decode());
+    for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(await section.evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+    }
+    await section.getByRole("button", { name: "Monter la page 2" }).press("Enter");
+    assert.match(await section.locator("li").first().innerText(), /E1-S2-B/);
+    await section.getByRole("button", { name: "Retirer la page 2" }).click();
+    assert.equal(await section.locator("li").count(), 1);
+    await section.getByRole("button", { name: "Tout retirer" }).click();
+    assert.equal(await section.locator("li").count(), 0);
+    assert.deepEqual(posts, []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.context().close();
+  }
+});
+
+test("readings of copies stop at the hourly limit shared with the analyses, before anything is sent", async () => {
+  const { page, errors } = await teacherPage();
+  // One call short of the limit (150 by default), whatever this file used:
+  // the successful readings above are counted by the server itself.
+  const recorded = await stack.db.query<{ n: number }>(
+    "select count(*)::int as n from public.ai_usage_events where teacher_id = $1 and model_called",
+    [LOCAL_TEACHER.id],
+  );
+  await stack.db.query(
+    `insert into public.ai_usage_events(school_id, teacher_id, assessment_id, model, outcome, model_called)
+     select $1, $2, $3, 'scripted-stand-in', 'no_error_observed', true from generate_series(1, $4::int)`,
+    [stack.ids.school, LOCAL_TEACHER.id, failuresAssessment, 149 - recorded.rows[0].n],
+  );
+  const calls = stack.model.calls.length;
+  await page.goto(`${origin}/app/evaluations/${failuresAssessment}`);
+  await upload(page, "E1-S2-B.jpg");
+  await page.getByText(/Limite de 150 appels à l’IA par heure atteinte \(analyses et lectures de copies\)\. Aucune copie n’a été importée/).waitFor({ timeout: 60_000 });
+  assert.equal(stack.model.calls.length, calls, "149 recorded calls and the successful readings: the model is not called");
+  assert.equal(stack.supabase.storedObjects().size, 0, "no file was sent");
   assert.deepEqual(errors, []);
 });

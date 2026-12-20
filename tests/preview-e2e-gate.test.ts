@@ -49,7 +49,7 @@ fi
   }
 }
 
-for (const branch of ["work/fiabiliser-analyse-ia", "work/student-director-portals", "work/verify-v1-20261113"]) {
+for (const branch of ["work/fiabiliser-analyse-ia", "work/student-director-portals", "work/verify-v1-20261113", "cursor/staging-integration-57c1"]) {
   test(`real E2E gate permits ready ${branch}`, () => {
     const result = runGate({ gitRef: branch, ready: true });
     assert.equal(result.code, 0);

@@ -115,7 +115,7 @@ type RecommendationRow = {
 export const toNumber = (value: number | string | null | undefined) =>
   value === null || value === undefined || value === "" ? null : Number(value);
 
-function isMathSubject(subject: { name: string; code: string | null }) {
+export function isMathSubject(subject: { name: string; code: string | null }) {
   return (
     subject.code?.toUpperCase().startsWith("MATH") === true ||
     subject.name.toLocaleLowerCase("fr").includes("math")
@@ -379,7 +379,7 @@ export async function catalogueErrorsByCode(supabase: SupabaseClient, graph: Cur
   return byCode;
 }
 
-async function catalogueFor(supabase: SupabaseClient, nodeIds: string[]) {
+export async function catalogueFor(supabase: SupabaseClient, nodeIds: string[]) {
   const errorsByNode = new Map<string, CatalogueErrorRow[]>();
   const remediationsByNode = new Map<string, CatalogueRemediationRow[]>();
   if (!nodeIds.length) return { errorsByNode, remediationsByNode };
@@ -434,7 +434,7 @@ function catalogueSuggestions(
     ...pickedRemediations.map((row) => ({
       kind: "remediation" as const,
       code: row.code,
-      title: row.title || "Remédiation",
+      title: row.title?.trim() ?? "",
       text: (row.steps ?? []).join(" → "),
       matched: !!matched,
       check: row.check_prompt ? { prompt: row.check_prompt, expectedAnswer: row.check_expected_answer } : null,
@@ -504,6 +504,10 @@ async function buildRecommendationViews(
         sourceLocator: node.sourceLocator,
         sourceUrl: node.sourceUrl,
         prerequisites: titles(summary?.prerequisites),
+        prerequisiteNodes: (summary?.prerequisites ?? []).flatMap((code) => {
+          const prerequisite = graph.nodeByCode.get(code);
+          return prerequisite ? [{ code, title: prerequisite.title }] : [];
+        }),
         competencies: titles(summary?.competencies),
         status: recommendationStatus(row),
         decidedAt: row.teacher_decided_at,

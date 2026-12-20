@@ -376,6 +376,11 @@ test("UX: a 31-copy batch stays readable; pending, confirmed, insufficient and r
     .getByRole("link", { name: "Suivi de l’élève" })
     .first()
     .getAttribute("href");
+  // The note stays folded until the teacher asks for it.
+  await review
+    .getByRole("button", { name: "Ajouter une note" })
+    .first()
+    .click();
   await review
     .getByLabel(/Note \(facultatif\)/)
     .first()
@@ -546,7 +551,7 @@ test("UX: a failed analysis preserves the saved copy and offers a working retry"
     .getByRole("button", { name: "À examiner (0)" })
     .waitFor();
   assert.equal(
-    await page.getByText("Analyse actuelle : erreur(s) observée(s)").count(),
+    await page.getByText("Analyse actuelle : au moins une erreur observée").count(),
     0,
   );
   await page.getByRole("button", { name: "Analyser cette copie" }).click();

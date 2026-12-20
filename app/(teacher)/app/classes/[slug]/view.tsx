@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { analyzeClass } from "@/lib/analysis";
-import { formatDate } from "@/lib/utils";
+import { formatDate, plural } from "@/lib/utils";
 import { useSchoolData } from "@/lib/school-data-context";
 import { DataLoadState } from "@/components/evaluations/data-load-state";
 import { ExportPdfButton } from "@/components/reports/export-pdf-button";
@@ -20,6 +20,7 @@ import {
   ClassSkillSignals,
   ClassStudentGroups,
 } from "@/components/classes/class-overview";
+import { ClassPedagogyPanel } from "@/components/classes/class-pedagogy-panel";
 
 export default function ClassRosterPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -33,9 +34,18 @@ export default function ClassRosterPage() {
     .filter((e) => e.classId === slug)
     .sort((a, b) => b.date.localeCompare(a.date));
   const latest = evaluations[0];
+  // The pedagogical AI, and so its decision support, covers mathematics only.
+  const teachesMath = (
+    classInfo.subjects?.map((subject) => subject.name) ?? [classInfo.subject]
+  ).some((name) => name.toLocaleLowerCase("fr").includes("math"));
+  const studentNames = Object.fromEntries(
+    dataset.students
+      .filter((student) => student.classId === slug)
+      .map((student) => [student.id, student.name]),
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <DataLoadState />
       <div>
         <Breadcrumbs
@@ -47,7 +57,7 @@ export default function ClassRosterPage() {
         />
         <PageHeader
           title={classInfo.name}
-          description={`${classInfo.subject}${classInfo.level ? ` · ${classInfo.level}` : ""} · ${classInfo.studentIds.length} élèves · ${evaluations.length} évaluations${latest ? ` · dernière le ${formatDate(latest.date)}` : ""}`}
+          description={`${classInfo.subject}${classInfo.level ? ` · ${classInfo.level}` : ""} · ${plural(classInfo.studentIds.length, "élève", "élèves")} · ${plural(evaluations.length, "évaluation", "évaluations")}${latest ? ` · dernière le ${formatDate(latest.date)}` : ""}`}
           actions={
             <>
               <ExportPdfButton target={{ kind: "class", id: slug }} />
@@ -66,9 +76,12 @@ export default function ClassRosterPage() {
         label="Dans cette classe"
         items={[
           { label: "Évaluations", href: "#evaluations" },
-          { label: "Points à consulter", href: "#attention-classe" },
-          { label: "Élèves", href: "#eleves" },
-          { label: "Compétences", href: "#competences" },
+          { label: "Où porter son attention", href: "#attention-classe" },
+          ...(teachesMath
+            ? [{ label: "Pilotage pédagogique", href: "#pilotage" }]
+            : []),
+          { label: "Tous les élèves", href: "#eleves" },
+          { label: "Points à travailler", href: "#competences" },
         ]}
       />
       <div id="evaluations" className="scroll-mt-6">
@@ -89,17 +102,22 @@ export default function ClassRosterPage() {
           <ClassStudentGroups overview={overview} />
         )}
       </div>
+      {teachesMath && classInfo.studentIds.length > 0 && (
+        <div id="pilotage" className="scroll-mt-6">
+          <ClassPedagogyPanel classId={slug} studentNames={studentNames} />
+        </div>
+      )}
       <section
         id="eleves"
-        className="scroll-mt-6"
+        className="panel scroll-mt-6"
         aria-labelledby="roster-title"
       >
-        <h2 id="roster-title" className="mb-4 text-lg font-semibold">
+        <h2 id="roster-title" className="mb-1 text-lg font-semibold">
           Tous les élèves
         </h2>
         <StudentRoster analyses={studentAnalyses} skills={dataset.skills} />
       </section>
-      <div id="competences" className="scroll-mt-6 border-t border-border pt-6">
+      <div id="competences" className="scroll-mt-6">
         <ClassSkillSignals overview={overview} dataset={dataset} />
       </div>
     </div>

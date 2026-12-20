@@ -30,7 +30,7 @@ export function Sidebar({ teacherName }: { teacherName: string }) {
         className="teacher-brand"
         aria-label="FOCUS, accueil professeur"
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-sm text-white">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand text-sm text-white">
           F
         </span>
         <span>

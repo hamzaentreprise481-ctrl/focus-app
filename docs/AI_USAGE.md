@@ -26,6 +26,45 @@ their school's; nobody can write them directly.
 hour, counted from `ai_usage_events` where `model_called` — failed calls
 count, reuses do not.
 
+Readings of scanned or photographed copies share this limit: it is checked
+before the file is sent and again before the model is called. One reading
+counts as one call, whatever the number of pages.
+
+- A failed reading is recorded in `ai_usage_events` (`model_error`, `timeout`
+  or `invalid_output`).
+- A **successful** reading is not: the table has no outcome for it, and adding
+  one needs a migration. It is counted in the server process
+  (`lib/pedagogy/scan-readings.ts`), so each serverless instance keeps its own
+  count and a restart forgets it. Its tokens are in the `focus.scan_import`
+  log line, not in the per-school query below.
+
+The Student assistant has its own brake (20 questions per 10 minutes, also per
+server process) and records no usage.
+
+### Recording successful readings (proposal, not applied)
+
+`supabase/proposals/20261010110000_scan_reading_usage.sql` adds the outcome
+`transcribed` to `ai_usage_events`: the limit then holds across server
+instances and restarts, and the tokens of readings enter the cost query below.
+Nothing uses it yet. To adopt it, on the owner's decision:
+
+1. Move the two files to `supabase/migrations/` and `supabase/rollback/`, with
+   a version later than the newest migration. Update what is pinned to that
+   version: `REQUIRED_SCHEMA_VERSION`, `supabase/staging/verify.sql`,
+   `scripts/test-local-supabase.mjs` and their tests; add the pair to
+   `tests/migration-rollback.test.ts`.
+2. Apply it on staging before deploying code that requires it: until then that
+   code reports its database as out of date. The current app keeps working on
+   the new schema.
+3. In the app, return the token usage from `transcribeScan`, record
+   `transcribed` in `readStack` (`scan-actions.ts`) and uncount the reading
+   once it is recorded, otherwise it counts twice. The count in the server
+   process then covers only the readings in progress, and those whose record
+   failed.
+
+The rollback refuses to run while readings are recorded; it never deletes
+them. Going back to a previous version of the app does not need it.
+
 ## Cost per school and day
 
 ```sql

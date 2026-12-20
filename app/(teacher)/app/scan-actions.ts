@@ -6,19 +6,24 @@ import { PDFDocument } from "pdf-lib";
 import { revalidatePath } from "next/cache";
 import { authConfig } from "@/lib/auth/config";
 import { createAuthClient, requireTeacher } from "@/lib/auth/server";
-import { assessmentAccess, evidenceRows, ensureOk } from "@/lib/pedagogy/server";
+import { pedagogicalAiHourlyLimit } from "@/lib/pedagogy/openai-client";
+import { countScanReading, failedReadingOutcome } from "@/lib/pedagogy/scan-readings";
+import { assessmentAccess, evidenceRows, ensureOk, type SupabaseClient } from "@/lib/pedagogy/server";
+import { modelCallsLastHour, recordUsage } from "@/lib/pedagogy/usage";
 import {
   MAX_SCAN_BYTES,
   SCAN_BUCKET,
   extractScanStack,
   normalizedResponses,
   scanCopyIssue,
+  scanImportModel,
   type ScanCopyCandidate,
   type ScanQuestion,
   type ScanReviewCopy,
   type ScanRosterStudent,
 } from "@/lib/scan-import";
 import { teacherCheckedLegibility, type ResponseLegibility, type ScanPageReport } from "@/lib/scan-import-core";
+import { scanReasoningEffort } from "@/lib/scan-transcription";
 
 type Failure = { ok: false; error: string };
 
@@ -181,6 +186,48 @@ async function persistCopy(
   }
 }
 
+/**
+ * Readings share the analyses' hourly limit (cost guard). Checked before the
+ * file is sent, and again before the model is called.
+ */
+async function hourlyLimitRefusal(supabase: SupabaseClient, teacherId: string): Promise<Failure | null> {
+  const limit = pedagogicalAiHourlyLimit();
+  if ((await modelCallsLastHour(supabase, teacherId)) < limit) return null;
+  return {
+    ok: false,
+    error: `Limite de ${limit} appels à l’IA par heure atteinte (analyses et lectures de copies). Aucune copie n’a été importée ; réessayez un peu plus tard.`,
+  };
+}
+
+/** Reads the stack; a failed reading is recorded like a failed analysis. */
+async function readStack(
+  supabase: SupabaseClient,
+  teacherId: string,
+  assessmentId: string,
+  ...input: Parameters<typeof extractScanStack>
+) {
+  const uncount = countScanReading(teacherId);
+  const started = Date.now();
+  try {
+    return await extractScanStack(...input);
+  } catch (error) {
+    const outcome = failedReadingOutcome(error instanceof Error ? error.message : "");
+    if (outcome)
+      await recordUsage(supabase, {
+        stage: "scan",
+        assessmentId,
+        runId: null,
+        model: scanImportModel(),
+        reasoningEffort: scanReasoningEffort(),
+        outcome,
+        modelCalled: true,
+        latencyMs: Date.now() - started,
+      });
+    uncount();
+    throw error;
+  }
+}
+
 export async function prepareScanUploadAction(
   assessmentId: string,
   filename: string,
@@ -190,6 +237,8 @@ export async function prepareScanUploadAction(
     if (!safePdfName(filename) || !Number.isFinite(size) || size <= 0 || size > MAX_SCAN_BYTES)
       return { ok: false, error: "Choisissez un PDF de 50 Mo maximum." };
     const { teacher, supabase } = await context(assessmentId);
+    const refusal = await hourlyLimitRefusal(supabase, teacher.id);
+    if (refusal) return refusal;
     const path = `${teacher.id}/${assessmentId}/${randomUUID()}.pdf`;
     const signed = await supabase.storage.from(SCAN_BUCKET).createSignedUploadUrl(path);
     if (signed.error || !signed.data?.token)
@@ -226,6 +275,8 @@ export async function processScanImportAction(
       return { ok: false, error: "Fichier de scan invalide." };
 
     cleanup = { supabase, path };
+    const refusal = await hourlyLimitRefusal(supabase, teacher.id);
+    if (refusal) return refusal;
     const downloaded = await supabase.storage.from(SCAN_BUCKET).download(path);
     if (downloaded.error || !downloaded.data)
       return { ok: false, error: "Le PDF temporaire n’a pas pu être récupéré." };
@@ -246,7 +297,7 @@ export async function processScanImportAction(
     if (actualPageCount < 1)
       return { ok: false, error: "Le PDF ne contient aucune page." };
 
-    const extraction = await extractScanStack(bytes, roster, questions);
+    const extraction = await readStack(supabase, teacher.id, assessmentId, bytes, roster, questions);
     const pageCountMismatch = extraction.pageCount !== actualPageCount;
     const rosterIds = new Set(roster.map((student) => student.id));
     const seenStudents = new Set<string>();

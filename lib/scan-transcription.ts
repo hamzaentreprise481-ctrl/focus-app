@@ -3,7 +3,7 @@
 // import) so that tests can drive it with a scripted provider;
 // lib/scan-import.ts binds it to the server environment.
 
-import { callResponsesApi, ModelCallError, openAiBaseUrl, outputText, type ReasoningEffort } from "@/lib/pedagogy/openai-client";
+import { callResponsesApi, ModelCallError, openAiBaseUrl, outputText, usageFrom, type ReasoningEffort } from "@/lib/pedagogy/openai-client";
 import { classifyProviderFailure, providerFailureLog } from "./pedagogy/provider-errors";
 import {
   legibilityOf,
@@ -355,6 +355,7 @@ export async function transcribeScan(
       copies: copies.length,
       unassignedPages: parsed.unassignedPages.length,
       degradedPages: pages.filter((page) => page.quality !== "bonne").length,
+      ...usageFrom(payload),
     }),
   );
   return {

@@ -168,6 +168,11 @@ adhésion `teacher` active et une affectation sur le live.
   les cas de `tests/lesson-declarations-proposal-db.test.ts` : bonne classe et
   matière acceptées ; autre classe, autre établissement, professeur
   désactivé, élève, direction, hors année, date future et usurpation refusés.
+- `supabase/proposals/20261010110000_scan_reading_usage.sql` (lectures de
+  copies réussies dans le suivi d’usage de l’IA), puis les cas de
+  `tests/scan-reading-usage-proposal-db.test.ts`. L’application actuelle
+  fonctionne sans changement sur ce schéma ; les étapes d’adoption sont dans
+  `docs/AI_USAGE.md`.
 
 ## 8. Comptes de démonstration (staging)
 
