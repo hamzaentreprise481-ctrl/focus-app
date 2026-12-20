@@ -6,7 +6,7 @@ import "@fontsource/ibm-plex-sans/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FOCUS — Suivi pédagogique",
+  title: "FOCUS · Suivi pédagogique",
   description:
     "FOCUS aide les enseignants à suivre la progression individuelle de leurs élèves.",
 };

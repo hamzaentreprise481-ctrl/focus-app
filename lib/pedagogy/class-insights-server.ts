@@ -266,7 +266,8 @@ export async function classPedagogyInput(
       typicalErrors: errors.map((error) => ({ code: error.code, text: error.description })),
       remediations: (catalogueRows.remediationsByNode.get(nodeId) ?? []).map((remediation) => ({
         code: remediation.code,
-        title: remediation.title || "Remédiation",
+        // The catalogue may give no title: the view then names it generically.
+        title: remediation.title?.trim() ?? "",
         text: (remediation.steps ?? []).join(" → "),
         targets: (remediation.targets ?? []).flatMap((target) => {
           const code = errors.find((error) => error.id === target.error_id)?.code;

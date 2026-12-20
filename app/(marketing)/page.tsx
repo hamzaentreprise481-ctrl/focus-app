@@ -22,7 +22,7 @@ const spaces = [
     label: "Professeur",
     product: "FOCUS Teacher",
     text: "Suivre ses classes, ses évaluations et les besoins pédagogiques de ses élèves.",
-    action: "Accéder à Teacher",
+    action: "Accéder à l’espace professeur",
     href: "/connexion",
     icon: UserRound,
     eyebrow: "Agir",
@@ -32,7 +32,7 @@ const spaces = [
     label: "Élève",
     product: "FOCUS Student",
     text: "Comprendre ses résultats, suivre sa progression et obtenir de l’aide.",
-    action: "Accéder à Student",
+    action: "Accéder à l’espace élève",
     href: "/connexion-eleve",
     icon: GraduationCap,
     eyebrow: "Comprendre",
@@ -42,7 +42,7 @@ const spaces = [
     label: "Direction",
     product: "FOCUS Direction",
     text: "Suivre l’avancement pédagogique de l’établissement et identifier les points de vigilance.",
-    action: "Accéder à Director",
+    action: "Accéder à l’espace direction",
     href: "/connexion-direction",
     icon: Building2,
     eyebrow: "Piloter",
@@ -96,12 +96,12 @@ export default function PortalPage() {
               <div className={styles.portalSignalList}>
                 <div>
                   <span className={styles.signalIcon}><UserRound size={17} aria-hidden="true" /></span>
-                  <span><strong>Teacher</strong><small>Décider et accompagner</small></span>
+                  <span><strong>Professeur</strong><small>Décider et accompagner</small></span>
                   <span className={styles.signalStatus}>À traiter</span>
                 </div>
                 <div>
                   <span className={styles.signalIcon}><GraduationCap size={17} aria-hidden="true" /></span>
-                  <span><strong>Student</strong><small>Comprendre et progresser</small></span>
+                  <span><strong>Élève</strong><small>Comprendre et progresser</small></span>
                   <span className={styles.signalStatus}>Progression</span>
                 </div>
                 <div>

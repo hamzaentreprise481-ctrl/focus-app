@@ -1,5 +1,6 @@
 import { createAuthClient, requireTeacher } from "@/lib/auth/server";
 import { teacherDisplayName } from "@/lib/supabase-school-data";
+import { PageHeader } from "@/components/ui/page-header";
 
 type AssignmentRow = {
   class: { name: string; level: string | null } | null;
@@ -41,22 +42,20 @@ export default async function ParametresPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Paramètres</h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          Votre compte et vos affectations, tels qu’enregistrés par votre établissement.
-        </p>
-      </div>
+      <PageHeader
+        title="Paramètres"
+        description="Votre compte et vos affectations, tels qu’enregistrés par votre établissement."
+      />
 
       {!account && (
-        <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-sm">
+        <p role="alert" className="rounded-md border border-border bg-surface p-4 text-sm">
           Impossible de lire votre compte pour le moment. Rechargez la page ; si le problème
           persiste, contactez la personne qui a ouvert votre accès.
         </p>
       )}
 
-      <section className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
-        <h2 className="text-[15px] font-semibold text-ink">Compte</h2>
+      <section className="panel">
+        <h2 className="text-lg font-semibold text-ink">Compte</h2>
         <dl className="mt-4 space-y-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <dt className="text-ink-soft">Nom</dt>
@@ -73,8 +72,8 @@ export default async function ParametresPage() {
         </dl>
       </section>
 
-      <section className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
-        <h2 className="text-[15px] font-semibold text-ink">Classes et matières</h2>
+      <section className="panel">
+        <h2 className="text-lg font-semibold text-ink">Classes et matières</h2>
         {account && account.assignments.length === 0 ? (
           <p className="mt-3 text-sm text-ink-soft">
             Aucune classe n’est encore affectée à ce compte. Les affectations sont gérées par
@@ -95,8 +94,8 @@ export default async function ParametresPage() {
         )}
       </section>
 
-      <section className="rounded-[var(--radius-lg)] border border-border bg-surface p-5">
-        <h2 className="text-[15px] font-semibold text-ink">Mot de passe et accès</h2>
+      <section className="panel">
+        <h2 className="text-lg font-semibold text-ink">Mot de passe et accès</h2>
         <p className="mt-2 text-sm text-ink-soft">
           Les comptes professeurs sont ouverts par l’équipe FOCUS. Pour changer de mot de passe
           ou modifier une affectation, contactez la personne qui vous a invité.

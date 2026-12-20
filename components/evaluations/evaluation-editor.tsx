@@ -8,7 +8,7 @@ import type { Evaluation, RawGrade, SkillLevel } from "@/lib/types";
 import { useSchoolData } from "@/lib/school-data-context";
 import { Input, Label } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn, formatScore } from "@/lib/utils";
+import { cn, formatScore, plural } from "@/lib/utils";
 import { Feedback } from "@/components/ui/feedback";
 
 import {
@@ -290,7 +290,7 @@ export function EvaluationEditor({
           <ChevronLeft className="h-4 w-4" />
           Évaluations
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink">
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
           {initialEvaluation
             ? "Compléter les résultats"
             : "Nouvelle évaluation"}
@@ -314,7 +314,7 @@ export function EvaluationEditor({
 
       <fieldset
         disabled={saving}
-        className="grid grid-cols-1 gap-5 rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:grid-cols-2"
+        className="panel grid grid-cols-1 gap-5 sm:grid-cols-2"
       >
         <div>
           <Label htmlFor="eval-name">Nom de l&rsquo;évaluation</Label>
@@ -450,7 +450,7 @@ export function EvaluationEditor({
       {readyToGrade && (
         <details
           open={!!initialEvaluation || selectedSkills.length > 0}
-          className="rounded-[var(--radius-lg)] border border-border bg-surface p-5"
+          className="panel"
         >
           <summary className="cursor-pointer text-base font-semibold">
             Renseigner des notes ou des compétences{" "}
@@ -463,8 +463,9 @@ export function EvaluationEditor({
                   Résultats des élèves
                 </h2>
                 <p className="mt-1 text-sm text-ink-soft">
-                  {gradedCount} / {classStudents.length} élève
-                  {classStudents.length > 1 ? "s" : ""} renseigné(s)
+                  {gradedCount} sur{" "}
+                  {plural(classStudents.length, "élève", "élèves")}{" "}
+                  {gradedCount > 1 ? "renseignés" : "renseigné"}
                   {hasErrors && (
                     <span className="ml-2 text-attention">
                       · corrigez les notes invalides
@@ -488,16 +489,16 @@ export function EvaluationEditor({
               role="region"
               aria-label="Saisie des élèves, défilement horizontal et vertical"
               tabIndex={0}
-              className="table-scroll rounded-[var(--radius-lg)] border border-border bg-surface"
+              className="table-scroll rounded-md border border-border bg-surface"
             >
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="sticky top-0 z-10 bg-surface">
-                  <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
+                  <tr className="border-b border-border text-xs uppercase text-ink-soft">
                     <th scope="col" className="px-5 py-3 font-medium">
                       Élève
                     </th>
                     <th scope="col" className="px-4 py-3 font-medium">
-                      Absent
+                      Absence
                     </th>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Note / 20
@@ -533,12 +534,12 @@ export function EvaluationEditor({
                             setAbsent(student.id, e.target.checked)
                           }
                           className="h-4 w-4 accent-brand"
-                          aria-label={`${student.name} absent(e)`}
+                          aria-label={`Absence de ${student.name}`}
                         />
                       </td>
                       <td className="px-4 py-2.5">
                         {row.absent ? (
-                          <span className="text-xs text-muted">Absent(e)</span>
+                          <span className="text-xs text-muted">Absence</span>
                         ) : (
                           <>
                             <input

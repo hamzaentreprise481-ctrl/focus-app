@@ -80,7 +80,7 @@ export function batchSummaryText(summary: BatchSummary): string {
   if (!summary.analysed && !summary.failed) return "Aucune copie n’attendait d’analyse.";
   const parts: string[] = [];
   if (summary.errorsFound)
-    parts.push(`${plural(summary.errorsFound, "copie", "copies")} avec erreur(s) observée(s) (${plural(summary.hypotheses, "hypothèse", "hypothèses")} à examiner)`);
+    parts.push(`${plural(summary.errorsFound, "copie", "copies")} avec au moins une erreur observée (${plural(summary.hypotheses, "hypothèse", "hypothèses")} à examiner)`);
   if (summary.noErrorObserved)
     parts.push(`${plural(summary.noErrorObserved, "copie", "copies")} sans erreur observée — ce n’est pas une preuve de maîtrise`);
   if (summary.insufficientEvidence) parts.push(`${plural(summary.insufficientEvidence, "copie", "copies")} : preuves insuffisantes`);

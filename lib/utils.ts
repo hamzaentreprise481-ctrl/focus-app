@@ -11,6 +11,12 @@ export function studentPath(studentId: string, classId?: string, hash = ""): str
   return `/app/eleves/${studentId}${classId ? `?classe=${encodeURIComponent(classId)}` : ""}${hash}`;
 }
 
+/** French count with its noun: 0 and 1 take the singular, as in « 0 copie
+ *  saisie », « 1 copie saisie », « 2 copies saisies ». */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count > 1 ? many : one}`;
+}
+
 export function formatDate(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("fr-FR", {

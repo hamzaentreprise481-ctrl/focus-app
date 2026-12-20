@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, ClipboardCheck, GraduationCap, Layers3, ShieldCheck, Users } from "lucide-react";
 import styles from "../page.module.css";
 
+export const metadata = {
+  title: "Découvrir · FOCUS",
+};
+
 export default function DiscoverPage() {
   return (
     <>

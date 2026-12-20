@@ -124,7 +124,7 @@ export default function EvaluationsPage() {
           }
         />
       ) : (
-        <ul className="divide-y divide-border rounded-[var(--radius-lg)] border border-border bg-surface">
+        <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface">
           {evaluations.map((evaluation) => {
             const analysis = analyzeEvaluation(evaluation.id, dataset);
             const c = dataset.classes.find((c) => c.id === evaluation.classId);

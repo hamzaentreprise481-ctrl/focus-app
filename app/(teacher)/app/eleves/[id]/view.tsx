@@ -1,16 +1,21 @@
 "use client";
 import { ExportPdfButton } from "@/components/reports/export-pdf-button";
 
+import { ChevronDown } from "lucide-react";
 import { notFound, useParams, useSearchParams } from "next/navigation";
 import { analyzeStudent } from "@/lib/analysis";
 import { useSchoolData } from "@/lib/school-data-context";
-import { Breadcrumbs, SectionNav } from "@/components/ui/page-header";
+import {
+  Breadcrumbs,
+  PageHeader,
+  SectionNav,
+} from "@/components/ui/page-header";
 import { GradeChart } from "@/components/students/grade-chart";
 import { SkillMasteryList } from "@/components/students/skill-mastery-list";
 import { StudentSynthesis } from "@/components/students/student-synthesis";
 import { EvidenceTimeline } from "@/components/students/evidence-timeline";
 import { DataLoadState } from "@/components/evaluations/data-load-state";
-import { formatScore } from "@/lib/utils";
+import { formatScore, plural } from "@/lib/utils";
 import { PedagogicalAiPanel } from "@/components/students/pedagogical-ai-panel";
 
 export default function StudentProfilePage() {
@@ -42,9 +47,9 @@ export default function StudentProfilePage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <DataLoadState />
-      <header>
+      <div>
         <Breadcrumbs
           items={[
             { label: "Accueil", href: "/app" },
@@ -55,20 +60,16 @@ export default function StudentProfilePage() {
             { label: "Suivi individuel" },
           ]}
         />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {student.name}
-            </h1>
-            <p className="mt-1 text-sm text-ink-soft">
-              {classInfo?.name} · {classInfo?.subject} · {observed.length}{" "}
-              évaluation{observed.length > 1 ? "s" : ""} renseignée
-              {observed.length > 1 ? "s" : ""}
-            </p>
-          </div>
-          <ExportPdfButton target={{ kind: "student", id, classId: student.classId }} />
-        </div>
-      </header>
+        <PageHeader
+          title={student.name}
+          description={`${classInfo?.name} · ${classInfo?.subject} · ${plural(observed.length, "évaluation renseignée", "évaluations renseignées")}`}
+          actions={
+            <ExportPdfButton
+              target={{ kind: "student", id, classId: student.classId }}
+            />
+          }
+        />
+      </div>
 
       <SectionNav
         label="Dans la fiche élève"
@@ -84,7 +85,7 @@ export default function StudentProfilePage() {
         analysis={analysis}
         firstName={student.name.split(" ")[0]}
       />
-      <section aria-labelledby="observations">
+      <section aria-labelledby="observations" className="panel">
         <h2 id="observations" className="text-lg font-semibold">
           Ce qui a été observé
         </h2>
@@ -93,8 +94,8 @@ export default function StudentProfilePage() {
           indépendamment des notes.
         </p>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <div className="border-t border-border pt-4">
-            <h3 className="font-medium">Points d’appui</h3>
+          <div className="rounded-md bg-paper p-4">
+            <h3 className="text-[15px] font-semibold">Points d’appui</h3>
             <p className="mt-2 text-sm text-ink-soft">
               {strengths.length
                 ? strengths.map((s) => s.name).join(" · ")
@@ -105,14 +106,16 @@ export default function StudentProfilePage() {
               recul est indiqué dans le détail.
             </p>
           </div>
-          <div className="border-t border-border pt-4">
-            <h3 className="font-medium">À vérifier ou à retravailler</h3>
+          <div className="rounded-md bg-paper p-4">
+            <h3 className="text-[15px] font-semibold">
+              À vérifier ou à retravailler
+            </h3>
             <p className="mt-2 text-sm text-ink-soft">
               {fragile.length
                 ? fragile
                     .map(
                       (s) =>
-                        `${s.name} (${s.testedCount} observation${s.testedCount > 1 ? "s" : ""})`,
+                        `${s.name} (${plural(s.testedCount, "observation", "observations")})`,
                     )
                     .join(" · ")
                 : "Aucun niveau fragile ou non maîtrisé dans les dernières observations renseignées."}
@@ -122,7 +125,7 @@ export default function StudentProfilePage() {
       </section>
 
       <section
-        className="rounded-xl border border-border bg-surface p-5"
+        className="panel scroll-mt-6"
         id="competences"
         aria-labelledby="skills-title"
       >
@@ -136,7 +139,7 @@ export default function StudentProfilePage() {
         <SkillMasteryList skills={analysis.skillMasteries} />
       </section>
 
-      <div id="evolution" className="scroll-mt-6">
+      <div id="evolution" className="panel scroll-mt-6">
         <EvidenceTimeline
           studentId={id}
           classId={student.classId}
@@ -144,15 +147,16 @@ export default function StudentProfilePage() {
         />
       </div>
 
-      <details className="insights-disclosure border-t border-border pt-4">
-        <summary className="cursor-pointer rounded-lg py-3 text-lg font-semibold">
+      <details className="insights-disclosure panel">
+        <summary className="flex cursor-pointer items-center justify-between gap-4 rounded-md text-lg font-semibold">
           Explorer les notes
+          <ChevronDown size={20} aria-hidden="true" className="shrink-0" />
         </summary>
         <div className="mt-4 space-y-6">
           <div className="flex flex-wrap gap-x-12 gap-y-5 text-sm">
             <div>
               <p className="text-ink-soft">Moyenne des notes renseignées</p>
-              <p className="mt-1 text-xl font-medium">
+              <p className="mt-1 text-lg font-semibold">
                 {analysis.average !== null
                   ? `${formatScore(analysis.average)} / 20`
                   : "Aucune note"}
@@ -160,7 +164,7 @@ export default function StudentProfilePage() {
             </div>
             <div>
               <p className="text-ink-soft">Évolution</p>
-              <p className="mt-1 text-xl font-medium">
+              <p className="mt-1 text-lg font-semibold">
                 {analysis.evolution !== null
                   ? `${analysis.evolution > 0 ? "+" : ""}${formatScore(analysis.evolution)} points`
                   : "Recul insuffisant"}

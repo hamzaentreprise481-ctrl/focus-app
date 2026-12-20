@@ -40,8 +40,9 @@ await check("public homepage with the three spaces", "/", async response => {
   const links = [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
     .map(([, href, inner]) => ({ href, text: inner.replace(/<[^>]*>/g, " ") }));
   const leadsTo = (href, space) => links.some(link => link.href === href && space.test(link.text));
-  return leadsTo("/connexion", /Teacher/) && leadsTo("/connexion-eleve", /Student/) &&
-    leadsTo("/connexion-direction", /Direct(?:ion|or)/) &&
+  return leadsTo("/connexion", /Teacher|professeur/i) &&
+    leadsTo("/connexion-eleve", /Student|élève/i) &&
+    leadsTo("/connexion-direction", /Direct(?:ion|or)/i) &&
     /Teacher/.test(html) && /Student/.test(html) && /Direction/.test(html) &&
     !/Bonjour Mme Martin|Se déconnecter/.test(html);
 });

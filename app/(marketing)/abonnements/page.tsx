@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import styles from "../page.module.css";
 
+export const metadata = {
+  title: "Abonnements · FOCUS",
+};
+
 const subscribeHref = "mailto:hamzaentreprise481@gmail.com?subject=FOCUS%20%E2%80%94%20Demande%20d%27abonnement&body=Bonjour%2C%0A%0AJe%20souhaite%20%C3%A9changer%20sur%20un%20abonnement%20FOCUS.%0A%C3%89tablissement%20%3A%0ANombre%20de%20professeurs%20%3A%0AFormule%20envisag%C3%A9e%20%3A%0A";
 
 const plans = [

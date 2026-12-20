@@ -434,7 +434,7 @@ function catalogueSuggestions(
     ...pickedRemediations.map((row) => ({
       kind: "remediation" as const,
       code: row.code,
-      title: row.title || "Remédiation",
+      title: row.title?.trim() ?? "",
       text: (row.steps ?? []).join(" → "),
       matched: !!matched,
       check: row.check_prompt ? { prompt: row.check_prompt, expectedAnswer: row.check_expected_answer } : null,

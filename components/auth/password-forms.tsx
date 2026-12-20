@@ -14,7 +14,17 @@ function Alert({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ResetRequestForm({ configured }: { configured: boolean }) {
+export function ResetRequestForm({
+  configured,
+  loginHref = "/connexion",
+  loginLabel = "Retour à la connexion",
+  emailLabel = "Adresse e-mail professionnelle",
+}: {
+  configured: boolean;
+  loginHref?: string;
+  loginLabel?: string;
+  emailLabel?: string;
+}) {
   const [state, action, pending] = useActionState(requestPasswordReset, null);
   if (state?.sent)
     return (
@@ -24,23 +34,23 @@ export function ResetRequestForm({ configured }: { configured: boolean }) {
           valable peu de temps et ne sert qu’une fois.
         </p>
         <p className="text-ink-soft">Pensez à vérifier le dossier des courriers indésirables.</p>
-        <Link href="/connexion" className="font-medium text-brand">
-          Retour à la connexion
+        <Link href={loginHref} className="font-medium text-brand">
+          {loginLabel}
         </Link>
       </div>
     );
   return (
     <form action={action} className="space-y-5">
       <div>
-        <Label htmlFor="reset-email">Adresse e-mail professionnelle</Label>
+        <Label htmlFor="reset-email">{emailLabel}</Label>
         <Input id="reset-email" name="email" type="email" autoComplete="username" maxLength={254} required disabled={!configured} />
       </div>
       {state?.error && <Alert>{state.error}</Alert>}
       <Button type="submit" className="w-full" disabled={pending || !configured}>
         {pending ? "Envoi en cours…" : "Recevoir un lien de réinitialisation"}
       </Button>
-      <Link href="/connexion" className="block text-center text-sm text-ink-soft">
-        Retour à la connexion
+      <Link href={loginHref} className="block text-center text-sm text-ink-soft">
+        {loginLabel}
       </Link>
     </form>
   );

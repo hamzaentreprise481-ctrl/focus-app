@@ -104,7 +104,7 @@ test("a teacher goes from sign-in to an updated analysis, and back out", async (
   await page.getByRole("button", { name: "Vecteurs", exact: true }).click();
   await page.getByLabel(`Note de ${LUCAS} sur 20`).fill("7,5");
   await page.getByLabel(`Vecteurs — ${LUCAS}`).selectOption("non_maitrise");
-  await page.getByLabel(`${EMMA} absent(e)`).check();
+  await page.getByLabel(`Absence de ${EMMA}`).check();
   // Competency only, no grade.
   await page.getByLabel(`Vecteurs — ${ADAM}`).selectOption("en_cours");
   // An invalid grade blocks saving until corrected.
