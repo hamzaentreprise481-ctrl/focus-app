@@ -1,0 +1,64 @@
+name: FOCUS lot 100 copies (real)
+
+# Real reader and real model on FICTITIOUS copies, against the STAGING Preview
+# (focus-app-staging). Runs only when scripts/lot100.json changes on this
+# branch: that file says how many copies are sent, so nothing is spent by
+# accident. Results stay in the staging database and in the run's artifact.
+on:
+  push:
+    branches: [work/lot-100-copies]
+    paths: [scripts/lot100.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: focus-lot100
+  cancel-in-progress: false
+
+jobs:
+  lot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      URL: https://focus-app-nhkt-git-cur-38a446-hamzaentreprise481-8876s-projects.vercel.app
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      FOCUS_E2E_EMAIL: ${{ secrets.FOCUS_E2E_EMAIL }}
+      FOCUS_E2E_PASSWORD: ${{ secrets.FOCUS_E2E_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Secrets and staging Preview ready?
+        run: |
+          if [ -z "$FOCUS_E2E_EMAIL" ] || [ -z "$FOCUS_E2E_PASSWORD" ]; then
+            echo "::error::Secrets FOCUS_E2E_EMAIL / FOCUS_E2E_PASSWORD absents : rien n'a été envoyé."; exit 1
+          fi
+          curl -sS -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" "$URL/api/health" > health.json
+          jq -e '.ready == true and .gitRef == "cursor/staging-integration-57c1"' health.json || { echo "::error::Preview de staging non prête."; exit 1; }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Draw the copies
+        run: |
+          pip install -q numpy opencv-python-headless pillow
+          mkdir -p "$RUNNER_TEMP/npm" "$RUNNER_TEMP/fonts"
+          F="patrick-hand kalam architects-daughter indie-flower gochi-hand schoolbell shadows-into-light coming-soon reenie-beanie covered-by-your-grace just-another-hand nanum-pen-script waiting-for-the-sunrise zeyada dawning-of-a-new-day nothing-you-could-do la-belle-aurore"
+          (cd "$RUNNER_TEMP/npm" && npm init -y > /dev/null && npm i --silent $(for f in $F; do echo "@fontsource/$f"; done))
+          for f in $F; do cp "$RUNNER_TEMP/npm/node_modules/@fontsource/$f/files/$f-latin-400-normal.woff" "$RUNNER_TEMP/fonts/$f.woff"; done
+          python3 tests/fixtures/handwriting/lot100.py "$RUNNER_TEMP/fonts" "$RUNNER_TEMP/lot"
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - name: Teacher space, real reader and model
+        run: |
+          export LOT_EVALS=$(jq -r .evals scripts/lot100.json) LOT_LIMIT=$(jq -r .limit scripts/lot100.json) LOT_BATCH=$(jq -r .batch scripts/lot100.json)
+          node scripts/preview-lot100.mjs "$URL" "$RUNNER_TEMP/lot" "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: lot100
+          path: |
+            ${{ runner.temp }}/result
+            ${{ runner.temp }}/lot
